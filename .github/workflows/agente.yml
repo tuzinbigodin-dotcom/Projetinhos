@@ -1,0 +1,22 @@
+name: agente
+
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: Comando a executar
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  executar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Executar comando
+        env:
+          COMANDO: ${{ inputs.comando }}
+        run: bash -c "$COMANDO"
