@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snake Neon</title>
+<style>
+:root{color-scheme:dark;--bg:#101323;--panel:#1a2038;--line:#303958;--text:#f4f7ff;--muted:#aab4d3;--accent:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at top,#25204a,var(--bg) 60%);font-family:system-ui,Segoe UI,sans-serif;color:var(--text)}
+main{width:min(100%,620px);padding:24px;border:1px solid var(--line);border-radius:24px;background:#151a2eeF;box-shadow:0 24px 80px #0008}
+h1{margin:0;text-align:center;font-size:clamp(2rem,6vw,3rem);letter-spacing:4px;color:#c4b5fd}.sub{text-align:center;color:var(--muted);margin:3px 0 18px}
+.stats{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}.stat{background:var(--panel);padding:10px 15px;border-radius:12px;flex:1;text-align:center;color:var(--muted)}.stat b{display:block;color:white;font-size:1.35rem}
+canvas{width:100%;aspect-ratio:1;border:2px solid #41456c;border-radius:14px;background:#090d1b;display:block;image-rendering:pixelated}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.controls button,.pad button{border:0;border-radius:12px;padding:11px 16px;font-weight:700;color:white;background:var(--accent);cursor:pointer}.controls button.secondary{background:#303958}.controls button:hover,.pad button:hover{filter:brightness(1.15)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}.row select{background:#242b47;color:white;border:1px solid var(--line);padding:9px;border-radius:9px}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:6px;justify-content:center;margin:16px auto 0}.pad button{padding:0;background:#343c63;font-size:1.2rem}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.hint{text-align:center;color:var(--muted);font-size:.85rem;margin:14px 0 0}
+@media(min-width:560px){.pad{display:none}}
+</style>
+</head>
+<body><main>
+<h1>🐍 SNAKE NEON</h1><p class="sub">Uma cobrinha, um monte de neon. Até onde você chega?</p>
+<div class="stats"><div class="stat">PONTOS<b id="score">0</b></div><div class="stat">RECORDE<b id="best">0</b></div></div>
+<canvas id="game" width="480" height="480" aria-label="Tabuleiro do jogo da cobrinha"></canvas>
+<div class="controls"><button id="start">▶ Começar</button><button class="secondary" id="pause">Ⅱ Pausar</button><button class="secondary" id="restart">↻ Reiniciar</button></div>
+<div class="row"><label for="theme">Tema de cores</label><select id="theme"><option value="neon">Neon roxo</option><option value="ocean">Oceano</option><option value="fire">Fogo</option><option value="candy">Doce</option></select><span id="status">Aperte Começar</span></div>
+<div class="pad" aria-label="Controles direcionais"><button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button></div>
+<p class="hint">Use as setas ou WASD para jogar · Espaço pausa · Não bata nas paredes nem em si mesmo!</p>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),N=24,S=20;
+const palettes={neon:{snake:'#a78bfa',head:'#e9d5ff',food:'#fb7185',glow:'#8b5cf6'},ocean:{snake:'#22d3ee',head:'#cffafe',food:'#facc15',glow:'#0891b2'},fire:{snake:'#fb923c',head:'#ffedd5',food:'#4ade80',glow:'#ea580c'},candy:{snake:'#f472b6',head:'#fce7f3',food:'#a3e635',glow:'#db2777'}};
+let snake,dir,next,food,score,best=Number(localStorage.getItem('snake-neon-best')||0),timer=null,running=false,ended=false;
+const $=id=>document.getElementById(id);$('best').textContent=best;
+function reset(){snake=[{x:11,y:12},{x:10,y:12},{x:9,y:12}];dir={x:1,y:0};next={...dir};score=0;ended=false;running=false;clearInterval(timer);timer=null;food=spawnFood();update();draw();$('status').textContent='Aperte Começar';$('start').textContent='▶ Começar'}
+function spawnFood(){let p;do{p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===p.x&&s.y===p.y));return p}
+function update(){ $('score').textContent=score;$('best').textContent=best}
+function start(){if(running)return;if(ended)reset();running=true;$('status').textContent='Valendo!';$('start').textContent='▶ Em jogo';timer=setInterval(tick,115)}
+function pause(){if(!running)return;running=false;clearInterval(timer);timer=null;$('status').textContent='Pausado';$('start').textContent='▶ Continuar'}
+function finish(){running=false;ended=true;clearInterval(timer);timer=null;$('status').textContent='Fim de jogo!';$('start').textContent='▶ Jogar de novo';draw();ctx.fillStyle='#050817bb';ctx.fillRect(0,0,480,480);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.fillText('FIM DE JOGO',240,225);ctx.font='20px system-ui';ctx.fillText('Pontuação: '+score,240,260)}
+function tick(){dir=next;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(h.x<0||h.x>=N||h.y<0||h.y>=N||snake.some((s,i)=>i!==snake.length-1&&s.x===h.x&&s.y===h.y)){finish();return}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;if(score>best){best=score;localStorage.setItem('snake-neon-best',best)}food=spawnFood();update()}else snake.pop();draw()}
+function draw(){const p=palettes[$('theme').value];ctx.clearRect(0,0,480,480);ctx.fillStyle='#090d1b';ctx.fillRect(0,0,480,480);ctx.strokeStyle='#ffffff0a';ctx.lineWidth=1;for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(i*S,0);ctx.lineTo(i*S,480);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*S);ctx.lineTo(480,i*S);ctx.stroke()}
+ctx.save();ctx.shadowBlur=18;ctx.shadowColor=p.glow;ctx.fillStyle=p.food;ctx.beginPath();ctx.arc(food.x*S+10,food.y*S+10,7,0,Math.PI*2);ctx.fill();ctx.restore();
+snake.forEach((s,i)=>{ctx.fillStyle=i===0?p.head:p.snake;ctx.shadowBlur=i===0?15:7;ctx.shadowColor=p.glow;roundRect(s.x*S+2,s.y*S+2,16,16,5);ctx.fill()});ctx.shadowBlur=0;
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}}
+function change(d){if(d.x===-dir.x&&d.y===-dir.y)return;next=d}
+document.addEventListener('keydown',e=>{const map={ArrowUp:{x:0,y:-1},w:{x:0,y:-1},ArrowDown:{x:0,y:1},s:{x:0,y:1},ArrowLeft:{x:-1,y:0},a:{x:-1,y:0},ArrowRight:{x:1,y:0},d:{x:1,y:0}};if(map[e.key]){e.preventDefault();change(map[e.key])}if(e.code==='Space'){e.preventDefault();running?pause():start()}});
+document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('click',()=>{const map={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};change(map[b.dataset.dir])}));
+$('start').addEventListener('click',start);$('pause').addEventListener('click',pause);$('restart').addEventListener('click',reset);$('theme').addEventListener('change',draw);reset();
+})();
+</script></body></html>
