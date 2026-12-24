@@ -60,12 +60,14 @@
             <FloatFieldInterpolator id="fadeFotoA" key="[0,1]" keyValue="[1,0]" fieldToInterp="fotoA.opacity" />
             <FloatFieldInterpolator id="fadeFotoB" key="[0,1]" keyValue="[0,1]" fieldToInterp="fotoB.opacity" />
         </Animation>
-        <Animation id="previewExit" duration="0.20" easeFunction="outCubic">
-            <Vector2DFieldInterpolator id="previewExitMotion" key="[0,1]" keyValue="[[0,0],[0,-42]]" fieldToInterp="tudo.translation" />
-            <FloatFieldInterpolator id="previewExitOpacity" key="[0,1]" keyValue="[1,0.82]" fieldToInterp="tudo.opacity" />
+        <Animation id="previewExit" duration="0.30" easeFunction="inOutCubic">
+            <Vector2DFieldInterpolator id="previewExitMotion" key="[0,1]" keyValue="[[0,0],[0,-120]]" fieldToInterp="tudo.translation" />
+            <Vector2DFieldInterpolator id="previewExitScale" key="[0,1]" keyValue="[[1,1],[0.96,0.96]]" fieldToInterp="tudo.scale" />
+            <FloatFieldInterpolator id="previewExitOpacity" key="[0,1]" keyValue="[1,0.72]" fieldToInterp="tudo.opacity" />
         </Animation>
-        <Animation id="previewEnter" duration="0.26" easeFunction="outCubic">
-            <Vector2DFieldInterpolator id="previewEnterMotion" key="[0,1]" keyValue="[[0,42],[0,0]]" fieldToInterp="tudo.translation" />
+        <Animation id="previewEnter" duration="0.36" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="previewEnterMotion" key="[0,1]" keyValue="[[0,120],[0,0]]" fieldToInterp="tudo.translation" />
+            <Vector2DFieldInterpolator id="previewEnterScale" key="[0,1]" keyValue="[[0.96,0.96],[1,1]]" fieldToInterp="tudo.scale" />
         </Animation>
      </children>
 </component>
