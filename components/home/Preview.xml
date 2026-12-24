@@ -20,8 +20,9 @@
                     <Poster uri="pkg:/images/poster-frame.png" translation="[1951,56]" width="300" height="460" />
                 </Group>
                 <Group id="box">
-                    <Rectangle translation="[111,56]" width="860" height="460" color="0x181818FF" />
-                    <Poster id="foto" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Rectangle translation="[111,56]" width="860" height="460" color="0x000000FF" />
+                    <Poster id="fotoA" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster id="fotoB" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
