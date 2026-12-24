@@ -121,11 +121,15 @@ sub loadInfo()
     m.pendingFotoUrl = fotoUrl
     m.pendingLogoUrl = logoUrl
 
-    ' O Poster nativo desenha a imagem anterior via loadingBitmapUri até a nova ficar pronta.
-    if not sameFoto and fotoUrl <> ""
-        m.foto.loadingBitmapUri = m.foto.uri
-        m.foto.uri = fotoUrl
-    else if sameFoto and m.foto.loadStatus = "ready"
+    ' Double buffering: a arte atual permanece visível enquanto o Poster inativo carrega.
+    if fotoUrl <> "" and not sameFoto
+        if m.fotoNext.uri <> fotoUrl
+            m.fotoNext.opacity = 0
+            m.fotoNext.uri = fotoUrl
+        else if m.fotoNext.loadStatus = "ready"
+            onFoto()
+        end if
+    else if sameFoto
         m.fotoReady = true
     end if
 
