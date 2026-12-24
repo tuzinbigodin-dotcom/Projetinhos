@@ -1550,7 +1550,7 @@ end sub
 sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer, total as integer)
     if not isValid(m.prefetchers) or m.prefetchers.count() = 0
         m.prefetchers = []
-        for i = 0 to 5
+        for i = 0 to 9
             poster = CreateObject("roSGNode", "Poster")
             poster.width = 960
             poster.height = 540
