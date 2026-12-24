@@ -1484,12 +1484,12 @@ sub showAt(at as dynamic)
     end if
 
     state = {
-        item: item
-        title: row.title
-        posters: getPosterURLs(row, at[1] + 1, 4)
-        nextTitle: title
-        nextPosters: getPosterURLs(nextRow, start, 7)
-        rowIndex: at[0]
+        item: item,
+        title: row.title,
+        posters: getPosterURLs(row, at[1] + 1, 4),
+        nextTitle: title,
+        nextPosters: getPosterURLs(nextRow, start, 7),
+        rowIndex: at[0],
         animate: previewWasVisible and isValid(m.shown)
     }
     m.preview.callFunc("setState", state)
