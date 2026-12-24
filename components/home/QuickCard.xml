@@ -18,7 +18,6 @@
                 </Label>
                 <Poster uri="pkg:/images/tri.png" translation="[82,692]" width="30" height="30" />
             </Group>
-            <Poster id="anelSeta" uri="pkg:/images/ring.9.png" translation="[388,658]" width="98" height="98" visible="false" />
             <Group id="g1" scaleRotateCenter="[437,707]">
                 <Poster id="focoSeta" uri="pkg:/images/round.9.png" translation="[395,665]" width="84" height="84" />
                 <Label text="&gt;" translation="[395,665]" width="84" height="84" horizAlign="center" vertAlign="center">
