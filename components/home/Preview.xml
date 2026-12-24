@@ -7,8 +7,8 @@
     </interface>
     <children>
         <Rectangle width="1920" height="910" color="0x000000FF" />
-        <Group clippingRect="[0,0,1920,910]">
-            <Group id="tudo">
+        <Group id="viewport" clippingRect="[0,0,1920,910]">
+            <Group id="tudo" scaleRotateCenter="[960,455]">
                 <Label id="titulo" translation="[111,0]" width="1200" font="font:MediumBoldSystemFont" />
                 <Group id="faixa">
                     <Poster id="p0" translation="[991,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
