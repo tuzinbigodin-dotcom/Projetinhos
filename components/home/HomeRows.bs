@@ -1508,10 +1508,14 @@ function isMediaNode(item as dynamic) as boolean
 end function
 
 sub fillPosters(prefix as string, total as integer, row as dynamic, start as integer)
+    count = 0
+    if isValid(row) then count = row.getChildCount()
+
     for k = 0 to total - 1
         uri = ""
-        if isValid(row) and row.getChildCount() > k
-            item = row.getChild((start + k) mod row.getChildCount())
+        if count > 0
+            index = (start + k) mod count
+            item = row.getChild(index)
             if isMediaNode(item)
                 id = item.id
                 if isValid(item.json) and isValid(item.json.SeriesId)
