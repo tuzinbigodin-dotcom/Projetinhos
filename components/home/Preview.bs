@@ -123,65 +123,6 @@ sub applyPreviewItem(item as object)
     m.currentItem = item
 end sub
 
-sub startPreviewExit()
-    direction = m.top.motionDirection
-    if direction > 0
-        m.exitMotion.keyValue = [[0, 0], [0, -120]]
-        m.enterMotion.keyValue = [[0, 120], [0, 0]]
-    else
-        m.exitMotion.keyValue = [[0, 0], [0, 120]]
-        m.enterMotion.keyValue = [[0, -120], [0, 0]]
-    end if
-    m.exitScale.keyValue = [[1, 1], [0.96, 0.96]]
-    m.enterScale.keyValue = [[0.96, 0.96], [1, 1]]
-    m.exitOpacity.keyValue = [1, 0.72]
-    m.exitAnimation.control = "STOP"
-    m.enterAnimation.control = "STOP"
-    m.transitionBusy = true
-    m.transitionStage = "exit"
-    m.exitAnimation.control = "START"
-end sub
-
-sub onPreviewExitComplete()
-    if m.transitionStage <> "exit" or m.exitAnimation.state <> "stopped" then return
-    item = m.queuedItem
-    if not isValid(item)
-        m.transitionBusy = false
-        m.transitionStage = ""
-        m.top.findNode("tudo").translation = [0, 0]
-        m.top.findNode("tudo").scale = [1, 1]
-        m.top.findNode("tudo").opacity = 1
-        return
-    end if
-
-    m.queuedItem = invalid
-    m.top.findNode("tudo").translation = [0, 120 * m.top.motionDirection]
-    m.top.findNode("tudo").scale = [0.96, 0.96]
-    m.top.findNode("tudo").opacity = 1
-    applyPreviewItem(item)
-    m.transitionStage = "enter"
-    m.enterAnimation.control = "START"
-end sub
-
-sub onPreviewEnterComplete()
-    if m.transitionStage <> "enter" or m.enterAnimation.state <> "stopped" then return
-    m.top.findNode("tudo").translation = [0, 0]
-    m.top.findNode("tudo").scale = [1, 1]
-    m.top.findNode("tudo").opacity = 1
-    m.transitionBusy = false
-    m.transitionStage = ""
-    if isValid(m.queuedItem)
-        item = m.queuedItem
-        m.queuedItem = invalid
-        if m.top.motionDirection <> 0
-            m.queuedItem = item
-            startPreviewExit()
-        else
-            applyPreviewItem(item)
-        end if
-    end if
-end sub
-
 sub onFoto()
     if m.fotoNext.uri <> m.pendingFotoUrl then return
     status = m.fotoNext.loadStatus
