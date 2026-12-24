@@ -1547,12 +1547,10 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
 end sub
 
 ' Baixa antecipadamente os backdrops dos próximos títulos para reduzir a espera ao navegar.
-sub prefetchPreviewImages(row as dynamic, start as integer)
-    if not isValid(row) then return
-
+sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer)
     if not isValid(m.prefetchers) or m.prefetchers.count() = 0
         m.prefetchers = []
-        for i = 0 to 2
+        for i = 0 to 5
             poster = CreateObject("roSGNode", "Poster")
             poster.width = 960
             poster.height = 540
@@ -1565,7 +1563,9 @@ sub prefetchPreviewImages(row as dynamic, start as integer)
         end for
     end if
 
-    count = row.getChildCount()
+    count = 0
+    if isValid(row) then count = row.getChildCount()
+
     for i = 0 to 2
         uri = ""
         if count > 0
@@ -1583,7 +1583,7 @@ sub prefetchPreviewImages(row as dynamic, start as integer)
             end if
         end if
 
-        poster = m.prefetchers[i]
+        poster = m.prefetchers[offset + i]
         if poster.uri <> uri
             poster.uri = uri
         end if
