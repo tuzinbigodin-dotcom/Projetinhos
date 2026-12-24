@@ -21,15 +21,16 @@ sub onItem()
     if not isValidAndNotEmpty(mini)
         mini = item.thumbnailURL
     end if
-    m.top.findNode("mini").uri = mini
-    ' fundo grande, logo e sinopse só quando o controle para: não trava ao passar rápido
+    ' Não exibir thumbnail provisória: somente o backdrop definitivo.
+    m.top.findNode("mini").uri = ""
+    m.top.findNode("mini").opacity = 0
     m.revela = m.top.findNode("revela")
     m.revela.control = "stop"
+    m.fotoReady = false
+    m.logoReady = false
     m.foto.opacity = 0
     m.foto.uri = ""
     m.logo.uri = ""
-    m.top.findNode("nome").text = item.name
-    m.top.findNode("nome").visible = true
     showInfo(m.cache[item.id])
     dir = m.top.dir
     ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
