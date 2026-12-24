@@ -31,9 +31,6 @@ sub init()
 
     m.top.observeField("rowItemSelected", "itemSelected")
     m.top.observeField("rowItemFocused", "armPreview")
-    ' reagem no começo da rolagem, sem esperar ela terminar
-    m.top.observeField("currFocusColumn", "onColumnMoving")
-    m.top.observeField("currFocusRow", "onRowMoving")
     m.top.observeField("focusedChild", "armPreview")
 
     ' Load the Libraries from API via task
