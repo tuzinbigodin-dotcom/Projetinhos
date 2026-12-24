@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Hero" extends="Group">
+    <interface>
+        <field id="items" type="nodearray" onChange="onItems" />
+        <field id="item" type="node" />
+        <field id="action" type="string" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Poster id="fundo" width="1700" height="530" loadDisplayMode="scaleToZoom" />
+        <Poster uri="pkg:/images/side.png" width="1200" height="530" />
+        <Poster uri="pkg:/images/hfade.png" translation="[0,280]" width="1700" height="250" />
+        <Label id="nome" translation="[50,90]" width="1000">
+            <Font role="font" uri="pkg:/fonts/bebas.ttf" size="110" />
+        </Label>
+        <Label id="sinopse" translation="[50,240]" width="760" height="140" wrap="true" maxLines="4" font="font:SmallestSystemFont" />
+        <Poster id="anelPlay" uri="pkg:/images/ring.9.png" translation="[43,413]" width="314" height="90" visible="false" />
+        <Group id="g0" scaleRotateCenter="[200,458]">
+            <Poster id="play" uri="pkg:/images/round.9.png" translation="[50,420]" width="300" height="76" />
+            <Label text="     ASSISTIR" translation="[50,420]" width="300" height="76" horizAlign="center" vertAlign="center">
+                <Font role="font" uri="pkg:/fonts/bebas.ttf" size="40" />
+            </Label>
+            <Poster uri="pkg:/images/tri.png" translation="[82,443]" width="30" height="30" />
+        </Group>
+        <Poster id="anelInfo" uri="pkg:/images/ring.9.png" translation="[368,413]" width="314" height="90" visible="false" />
+        <Group id="g1" scaleRotateCenter="[525,458]">
+            <Poster id="info" uri="pkg:/images/round.9.png" translation="[375,420]" width="300" height="76" />
+            <Label text="DETALHES" translation="[375,420]" width="300" height="76" horizAlign="center" vertAlign="center">
+                <Font role="font" uri="pkg:/fonts/bebas.ttf" size="40" />
+            </Label>
+        </Group>
+        <Animation id="surgir" duration="0.8" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="fundo.opacity" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="nome.opacity" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="sinopse.opacity" />
+        </Animation>
+        <Timer id="giro" duration="9" repeat="true" />
+    </children>
+</component>

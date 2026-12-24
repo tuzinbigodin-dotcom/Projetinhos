@@ -1,0 +1,26 @@
+import "pkg:/source/utils/deviceCapabilities.bs"
+import "pkg:/source/api/Items.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    params = { recursive: true, includeItemTypes: "Movie,Series", limit: 8, sortBy: "Random", imageTypes: "Backdrop", fields: "Overview" }
+    data = getJson(APIRequest(Substitute("Users/{0}/Items", m.global.session.user.id), params))
+    if not isValid(data) or not isValid(data.Items) then return
+    list = []
+    for each item in data.Items
+        node = CreateObject("roSGNode", "HomeData")
+        json = { id: item.Id, name: item.Name, Type: item.Type, UserData: item.UserData, Overview: item.Overview }
+        json.Append(ItemImageFields(item))
+        node.json = json
+        node.posterURL = ImageURL(item.Id, "Backdrop", { maxWidth: 1920, maxHeight: 1080 })
+        list.push(node)
+    end for
+    m.top.items = list
+end sub

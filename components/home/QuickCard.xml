@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="QuickCard" extends="Group">
+    <interface>
+        <field id="item" type="node" onChange="onItem" />
+        <field id="action" type="string" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Rectangle width="1920" height="1080" color="0x000000D0" />
+        <Group id="box" translation="[410,50]" scaleRotateCenter="[550,490]">
+            <Rectangle width="1100" height="980" color="0x181818FF" />
+            <Poster id="mini" width="1100" height="619" loadDisplayMode="scaleToZoom" />
+            <Poster id="foto" width="1100" height="619" loadDisplayMode="scaleToZoom" />
+            <Poster uri="pkg:/images/fade.png" translation="[0,260]" width="1100" height="360" />
+            <Label id="nome" translation="[50,540]" width="1000">
+                <Font role="font" uri="pkg:/fonts/bebas.ttf" size="96" />
+            </Label>
+            <Poster id="anelPlay" uri="pkg:/images/ring.9.png" translation="[43,658]" width="334" height="98" visible="false" />
+            <Group id="g0" scaleRotateCenter="[200,707]">
+                <Poster id="focoPlay" uri="pkg:/images/round.9.png" translation="[50,665]" width="320" height="84" />
+                <Label text="     ASSISTIR" translation="[50,665]" width="320" height="84" horizAlign="center" vertAlign="center">
+                    <Font role="font" uri="pkg:/fonts/bebas.ttf" size="44" />
+                </Label>
+                <Poster uri="pkg:/images/tri.png" translation="[82,692]" width="30" height="30" />
+            </Group>
+            <Poster id="anelSeta" uri="pkg:/images/ring.9.png" translation="[388,658]" width="98" height="98" visible="false" />
+            <Group id="g1" scaleRotateCenter="[437,707]">
+                <Poster id="focoSeta" uri="pkg:/images/round.9.png" translation="[395,665]" width="84" height="84" />
+                <Label text="&gt;" translation="[395,665]" width="84" height="84" horizAlign="center" vertAlign="center">
+                    <Font role="font" uri="pkg:/fonts/bebas.ttf" size="44" />
+                </Label>
+            </Group>
+            <Label id="meta" translation="[50,775]" width="1000" color="0xBCBCBCFF" font="font:SmallBoldSystemFont" />
+            <Label id="sinopse" translation="[50,820]" width="1000" height="140" wrap="true" maxLines="4" font="font:SmallestSystemFont" />
+        </Group>
+        <Animation id="abrir" duration="0.25" easeFunction="outCubic">
+            <Vector2DFieldInterpolator key="[0,1]" keyValue="[[410,90],[410,50]]" fieldToInterp="box.translation" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="box.opacity" />
+        </Animation>
+    </children>
+</component>

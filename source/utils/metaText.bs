@@ -1,0 +1,42 @@
+function metaText(d as object) as string
+    parts = []
+    if d.ProductionYear <> invalid
+        parts.push(d.ProductionYear.ToStr())
+    end if
+    if d.OfficialRating <> invalid and d.OfficialRating <> ""
+        parts.push(d.OfficialRating)
+    end if
+    if d.Type = "Series"
+        n = d.ChildCount
+        if n <> invalid and n > 0
+            if n = 1
+                parts.push("1 temporada")
+            else
+                parts.push(n.ToStr() + " temporadas")
+            end if
+        end if
+    else if d.RunTimeTicks <> invalid
+        total = Int(d.RunTimeTicks / 600000000)
+        h = total \ 60
+        min = total mod 60
+        if h > 0 and min > 0
+            parts.push(h.ToStr() + "h " + min.ToStr() + "min")
+        else if h > 0
+            parts.push(h.ToStr() + "h")
+        else if min > 0
+            parts.push(min.ToStr() + " min")
+        end if
+    end if
+    if d.CommunityRating <> invalid and d.CommunityRating > 0
+        r = Int(d.CommunityRating * 10 + 0.5)
+        parts.push("Nota " + (r \ 10).ToStr() + "," + (r mod 10).ToStr())
+    end if
+    if d.Genres <> invalid
+        for i = 0 to d.Genres.count() - 1
+            if i < 2
+                parts.push(d.Genres[i])
+            end if
+        end for
+    end if
+    return parts.join("  •  ")
+end function

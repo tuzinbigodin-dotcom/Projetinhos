@@ -1,0 +1,43 @@
+import "pkg:/source/utils/deviceCapabilities.bs"
+import "pkg:/source/api/Items.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    themes = [
+        ["Filmes", { includeItemTypes: "Movie" }],
+        ["Séries", { includeItemTypes: "Series" }],
+        ["Super-heróis", { tags: "superhero|based on comic" }],
+        ["Para rir", { genres: "Comedy|Comédia" }],
+        ["Adrenalina", { genres: "Action|Ação|Thriller" }],
+        ["Terror", { genres: "Horror|Terror" }],
+        ["Romance", { genres: "Romance" }],
+        ["Anos 90", { years: "1990,1991,1992,1993,1994,1995,1996,1997,1998,1999" }],
+        ["Animação", { genres: "Animation|Animação" }],
+        ["Mais bem avaliados", { sortBy: "CommunityRating", sortOrder: "Descending" }]
+    ]
+    rows = []
+    for each theme in themes
+        params = { recursive: true, includeItemTypes: "Movie,Series", limit: 20, sortBy: "Random", imageTypeLimit: 1, enableTotalRecordCount: false }
+        params.Append(theme[1])
+        data = getJson(APIRequest(Substitute("Users/{0}/Items", m.global.session.user.id), params))
+        if isValid(data) and isValid(data.Items) and data.Items.count() >= 5
+            row = CreateObject("roSGNode", "HomeRow")
+            row.title = theme[0]
+            for each item in data.Items
+                json = { id: item.Id, name: item.Name, Type: item.Type, UserData: item.UserData }
+                json.Append(ItemImageFields(item))
+                node = row.createChild("HomeData")
+                node.json = json
+            end for
+            rows.push(row)
+        end if
+    end for
+    m.top.rows = rows
+end sub

@@ -1,0 +1,24 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/config.bs"
+
+sub setFields()
+    json = m.top.json
+    m.top.id = json.id
+    if isChainValid(json, "UserData.isFavorite")
+        m.top.favorite = json.UserData.isFavorite
+    end if
+    m.top.Type = "MusicArtist"
+    setPoster()
+
+    m.top.title = json.name
+end sub
+
+sub setPoster()
+    if m.top.image <> invalid
+        m.top.posterURL = m.top.image.url
+    else
+        m.top.posterURL = FirstItemImageURL(m.top.json, [ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB], { maxWidth: 440, maxHeight: 440 })
+        m.top.backdropURL = ItemImageURL(m.top.json, ImageType.BACKDROP, imageSizes.BACKDROP, false)
+    end if
+end sub

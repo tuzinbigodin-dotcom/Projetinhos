@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Intro" extends="Group">
+  <children>
+    <Group id="tudo">
+    <Rectangle width="1920" height="1080" color="0x000000FF" />
+    <Group id="logo" scaleRotateCenter="[960,540]">
+      <Label id="l0" text="A" translation="[570,400]" width="106" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l1" text="D" translation="[681,400]" width="107" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l2" text="A" translation="[792,400]" width="106" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l3" text="L" translation="[902,400]" width="93" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l4" text="F" translation="[999,400]" width="93" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l5" text="L" translation="[1095,400]" width="93" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l6" text="I" translation="[1192,400]" width="56" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      <Label id="l7" text="X" translation="[1252,400]" width="107" height="280" opacity="0" color="0xE50914FF"><Font role="font" uri="pkg:/fonts/bebas.ttf" size="240" /></Label>
+      </Group>
+    </Group>
+    <Animation delay="0.15" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l0.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[570,450],[570,400]]" fieldToInterp="l0.translation" />
+    </Animation>
+    <Animation delay="0.23" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l1.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[681,450],[681,400]]" fieldToInterp="l1.translation" />
+    </Animation>
+    <Animation delay="0.31" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l2.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[792,450],[792,400]]" fieldToInterp="l2.translation" />
+    </Animation>
+    <Animation delay="0.39" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l3.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[902,450],[902,400]]" fieldToInterp="l3.translation" />
+    </Animation>
+    <Animation delay="0.47" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l4.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[999,450],[999,400]]" fieldToInterp="l4.translation" />
+    </Animation>
+    <Animation delay="0.55" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l5.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[1095,450],[1095,400]]" fieldToInterp="l5.translation" />
+    </Animation>
+    <Animation delay="0.63" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l6.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[1192,450],[1192,400]]" fieldToInterp="l6.translation" />
+    </Animation>
+    <Animation delay="0.71" duration="0.55" easeFunction="outCubic" control="start">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="l7.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[1252,450],[1252,400]]" fieldToInterp="l7.translation" />
+    </Animation>
+    <Animation id="sair" delay="1.9" duration="0.6" easeFunction="inOutCubic" control="start">
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[1,1],[1.35,1.35]]" fieldToInterp="logo.scale" />
+      <FloatFieldInterpolator key="[0,1]" keyValue="[1,0]" fieldToInterp="tudo.opacity" />
+    </Animation>
+  </children>
+</component>

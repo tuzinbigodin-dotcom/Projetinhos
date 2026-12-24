@@ -1,0 +1,184 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/metaText.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.foto = m.top.findNode("foto")
+    m.logo = m.top.findNode("logo")
+    m.logo.observeField("loadStatus", "onLogo")
+    m.espera = m.top.findNode("espera")
+    m.espera.observeField("fire", "loadInfo")
+    m.foto.observeField("loadStatus", "onFoto")
+    m.cache = {}
+end sub
+
+sub onItem()
+    item = m.top.item
+    mini = item.widePosterUrl
+    if not isValidAndNotEmpty(mini)
+        mini = item.thumbnailURL
+    end if
+    m.top.findNode("mini").uri = mini
+    ' fundo grande, logo e sinopse só quando o controle para: não trava ao passar rápido
+    m.revela = m.top.findNode("revela")
+    m.revela.control = "stop"
+    m.foto.opacity = 0
+    m.foto.uri = ""
+    m.logo.uri = ""
+    m.top.findNode("nome").text = item.name
+    m.top.findNode("nome").visible = true
+    showInfo(m.cache[item.id])
+    dir = m.top.dir
+    ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
+    up = dir[1]
+    m.top.findNode("deslizaTudo").keyValue = [
+        [
+            0
+            up * 60
+        ]
+        [
+            0
+            0
+        ]
+    ]
+    m.top.findNode("deslizaFaixa").keyValue = [
+        [
+            dir[0] * 320
+            0
+        ]
+        [
+            0
+            0
+        ]
+    ]
+    m.top.findNode("deslizaBox").keyValue = [
+        [
+            dir[0] * 60
+            0
+        ]
+        [
+            0
+            0
+        ]
+    ]
+    m.top.findNode("some").keyValue = [
+        (up = 0) ? 0.4 : 1.0
+        1.0
+    ]
+    m.top.findNode("someTudo").keyValue = [
+        (up = 0) ? 1.0 : 0.35,
+        1.0
+    ]
+    m.top.findNode("abrir").control = "start"
+    m.espera.control = "stop"
+    m.espera.control = "start"
+end sub
+
+sub onFoto()
+    if m.foto.loadStatus = "ready"
+        m.revela.control = "start"
+    end if
+end sub
+
+function imageId(item as object) as string
+    if isValid(item.json) and isValid(item.json.SeriesId)
+        return item.json.SeriesId
+    end if
+    return item.id
+end function
+
+sub onLogo()
+    m.top.findNode("nome").visible = m.logo.loadStatus <> "ready"
+end sub
+
+sub loadInfo()
+    item = m.top.item
+    id = imageId(item)
+    m.foto.uri = ImageURL(id, "Backdrop", {
+        maxWidth: 960,
+        maxHeight: 540
+    })
+    m.logo.uri = ImageURL(id, "Logo", {
+        maxWidth: 400,
+        maxHeight: 160
+    })
+    if isValid(m.cache[item.id])
+        return
+    end if
+    if isValid(m.task)
+        m.task.unobserveField("info")
+    end if
+    m.task = CreateObject("roSGNode", "OverviewTask")
+    m.task.itemId = item.id
+    m.task.observeField("info", "onInfo")
+    m.task.control = "RUN"
+end sub
+
+sub onInfo()
+    m.cache[m.task.itemId] = m.task.info
+    if m.task.itemId = m.top.item.id
+        showInfo(m.task.info)
+    end if
+end sub
+
+sub showInfo(d as dynamic)
+    meta = m.top.findNode("meta")
+    sinopse = m.top.findNode("sinopse")
+    selo = m.top.findNode("selo")
+    idade = m.top.findNode("idade")
+    meta.text = ""
+    sinopse.text = ""
+    idade.text = ""
+    selo.visible = false
+    if not isValid(d)
+        return
+    end if
+    ' mesma ordem da Netflix: tipo, gênero, ano, duração e o selo da idade
+    kind = "Filme"
+    if d.Type = "Series"
+        kind = "Série"
+    end if
+    if d.Type = "Episode"
+        kind = "Episódio"
+    end if
+    parts = [
+        kind
+    ]
+    if isValidAndNotEmpty(d.Genres)
+        parts.push(d.Genres[0])
+    end if
+    if isValid(d.ProductionYear)
+        parts.push(d.ProductionYear.ToStr())
+    end if
+    time = metaText({
+        Type: d.Type,
+        ChildCount: d.ChildCount,
+        RunTimeTicks: d.RunTimeTicks
+    })
+    if time <> ""
+        parts.push(time)
+    end if
+    meta.text = parts.join("  •  ")
+    info = d
+    if isValidAndNotEmpty(d.OfficialRating)
+        x = 111 + meta.boundingRect().width + 20
+        width = 24 + Len(d.OfficialRating) * 18
+        selo.translation = [
+            x
+            534
+        ]
+        idade.translation = [
+            x
+            534
+        ]
+        selo.width = width
+        idade.width = width
+        idade.text = d.OfficialRating
+        selo.visible = true
+    end if
+    if isValid(info.Overview)
+        sinopse.text = info.Overview
+    end if
+end sub

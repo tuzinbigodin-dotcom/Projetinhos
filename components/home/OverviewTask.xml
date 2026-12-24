@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="OverviewTask" extends="Task">
+  <interface>
+    <field id="itemId" type="string" />
+    <field id="info" type="assocarray" />
+  </interface>
+</component>

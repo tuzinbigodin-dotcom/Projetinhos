@@ -1,0 +1,15 @@
+import "pkg:/source/utils/deviceCapabilities.bs"
+import "pkg:/source/api/Items.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+
+sub init()
+    m.top.functionName = "load"
+end sub
+
+sub load()
+    data = ItemMetaData(m.top.itemId)
+    if isValid(data) and isValid(data.json) then m.top.info = data.json
+end sub

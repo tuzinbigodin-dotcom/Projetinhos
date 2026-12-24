@@ -1,0 +1,74 @@
+sub init()
+    m.index = 0
+    m.sel = 0
+    m.timer = m.top.findNode("giro")
+    m.timer.observeField("fire", "onTick")
+    m.top.observeField("focusedChild", "paint")
+    m.fundo = m.top.findNode("fundo")
+    m.fundo.observeField("loadStatus", "onFundo")
+    paint()
+end sub
+
+sub onFundo()
+    if m.fundo.loadStatus = "ready" then m.top.findNode("surgir").control = "start"
+end sub
+
+sub onItems()
+    show()
+    m.timer.control = "start"
+end sub
+
+sub onTick()
+    ' escondido: não troca nem baixa imagem
+    if not m.top.visible then return
+    m.index = (m.index + 1) mod m.top.items.count()
+    show()
+end sub
+
+sub show()
+    item = m.top.items[m.index]
+    m.top.item = item
+    m.fundo.opacity = 0
+    m.fundo.uri = item.posterURL
+    m.top.findNode("nome").text = item.json.name
+    text = item.json.Overview
+    if text = invalid then text = ""
+    m.top.findNode("sinopse").text = text
+end sub
+
+sub paint()
+    foco = m.top.hasFocus()
+    play = "0xE50914FF"
+    info = "0x333333FF"
+    if foco and m.sel = 1
+        info = "0x808080FF"
+    end if
+    m.top.findNode("anelPlay").visible = foco and m.sel = 0
+    m.top.findNode("anelInfo").visible = foco and m.sel = 1
+    m.top.findNode("play").blendColor = play
+    m.top.findNode("info").blendColor = info
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "left" or key = "right"
+        if key = "right" and m.sel = 1
+            onTick()
+        else
+            m.sel = 1 - m.sel
+            paint()
+        end if
+        return true
+    end if
+    if key = "OK" or key = "play"
+        action = "play"
+        if key = "OK" and m.sel = 1 then action = "page"
+        m.top.action = action
+        return true
+    end if
+    if key = "down"
+        m.top.action = "down"
+        return true
+    end if
+    return false
+end function

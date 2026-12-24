@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Preview" extends="Group">
+    <interface>
+        <field id="dir" type="vector2d" />
+        <field id="item" type="node" onChange="onItem" />
+    </interface>
+    <children>
+        <Rectangle width="1920" height="910" color="0x000000FF" />
+        <Group clippingRect="[0,0,1920,910]">
+            <Group id="tudo">
+                <Label id="titulo" translation="[111,0]" width="1200" font="font:MediumBoldSystemFont" />
+                <Group id="faixa">
+                    <Poster id="p0" translation="[991,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster uri="pkg:/images/poster-frame.png" translation="[991,56]" width="300" height="460" />
+                    <Poster id="p1" translation="[1311,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster uri="pkg:/images/poster-frame.png" translation="[1311,56]" width="300" height="460" />
+                    <Poster id="p2" translation="[1631,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster uri="pkg:/images/poster-frame.png" translation="[1631,56]" width="300" height="460" />
+                    <Poster id="p3" translation="[1951,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster uri="pkg:/images/poster-frame.png" translation="[1951,56]" width="300" height="460" />
+                </Group>
+                <Group id="box">
+                    <Rectangle translation="[111,56]" width="860" height="460" color="0x181818FF" />
+                    <Poster id="mini" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster id="foto" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
+                    <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
+                    <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
+                    <Label id="nome" translation="[139,430]" width="800">
+                        <Font role="font" uri="pkg:/fonts/bebas.ttf" size="72" />
+                    </Label>
+                </Group>
+                <Label id="meta" translation="[111,534]" height="36" vertAlign="center" font="font:SmallBoldSystemFont" />
+                <Poster id="selo" uri="pkg:/images/round.9.png" blendColor="0x1E90C8FF" height="36" visible="false" />
+                <Label id="idade" height="36" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" />
+                <Label id="sinopse" translation="[111,580]" width="980" height="120" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+                <Label id="proximo" translation="[111,712]" width="1200" font="font:MediumBoldSystemFont" />
+                <Poster id="n0" translation="[111,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[111,762]" width="300" height="460" />
+                <Poster id="n1" translation="[431,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[431,762]" width="300" height="460" />
+                <Poster id="n2" translation="[751,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[751,762]" width="300" height="460" />
+                <Poster id="n3" translation="[1071,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[1071,762]" width="300" height="460" />
+                <Poster id="n4" translation="[1391,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[1391,762]" width="300" height="460" />
+                <Poster id="n5" translation="[1711,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[1711,762]" width="300" height="460" />
+                <Poster id="n6" translation="[2031,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
+                <Poster uri="pkg:/images/poster-frame.png" translation="[2031,762]" width="300" height="460" />
+            </Group>
+        </Group>
+        <Animation id="abrir" duration="0.22" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="deslizaTudo" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="tudo.translation" />
+            <Vector2DFieldInterpolator id="deslizaFaixa" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="faixa.translation" />
+            <Vector2DFieldInterpolator id="deslizaBox" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="box.translation" />
+            <FloatFieldInterpolator id="someTudo" key="[0,1]" keyValue="[1,1]" fieldToInterp="tudo.opacity" />
+            <FloatFieldInterpolator id="some" key="[0,1]" keyValue="[0.4,1]" fieldToInterp="box.opacity" />
+        </Animation>
+        <Animation id="revela" duration="0.35" easeFunction="outQuad">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" />
+        </Animation>
+        <Timer id="espera" duration="0.18" />
+    </children>
+</component>
