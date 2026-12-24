@@ -79,7 +79,18 @@ sub onItem()
 end sub
 
 sub onFoto()
-    m.fotoReady = m.foto.loadStatus = "ready"
+    if m.foto.loadStatus = "failed"
+        ' Sem backdrop disponível: tenta a arte horizontal oficial do item.
+        fallback = m.top.item.widePosterUrl
+        if not isValidAndNotEmpty(fallback)
+            fallback = m.top.item.posterURL
+        end if
+        if isValidAndNotEmpty(fallback) and m.foto.uri <> fallback
+            m.foto.uri = fallback
+            return
+        end if
+    end if
+    m.fotoReady = m.foto.loadStatus = "ready" or m.foto.loadStatus = "failed"
     tryReveal()
 end sub
 
