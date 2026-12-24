@@ -41,7 +41,7 @@ sub onItem()
     m.top.findNode("tudo").opacity = (up = 0) ? 1.0 : 0.35
 
     m.top.findNode("deslizaTudo").keyValue = [
-        [0, up * 60]
+        [0, up * 90]
         [0, 0]
     ]
     m.top.findNode("deslizaFaixa").keyValue = [
