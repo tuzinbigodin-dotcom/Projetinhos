@@ -87,7 +87,7 @@ end sub
 sub onPreviewExitComplete()
     if m.transitionStage <> "exit" or m.exitAnimation.state <> "stopped" then return
     item = m.queuedItem
-    if not isValid(item) then
+    if not isValid(item)
         m.transitionBusy = false
         m.transitionStage = ""
         m.top.findNode("tudo").translation = [0, 0]
