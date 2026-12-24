@@ -59,11 +59,21 @@ sub onFoto()
         end if
 
         newFoto = m.fotoNext
+        oldFoto = m.foto
         newFoto.unobserveField("loadStatus")
         newFoto.opacity = 0
+        oldFoto.opacity = 1
+
+        ' Os dois destinos são declarados no XML; só variamos os valores.
+        if newFoto.id = "fotoA"
+            m.fadeA.keyValue = [0, 1]
+            m.fadeB.keyValue = [1, 0]
+        else
+            m.fadeA.keyValue = [1, 0]
+            m.fadeB.keyValue = [0, 1]
+        end if
+
         m.fadeTarget = newFoto
-        m.fadeInterpolator.fieldToInterp = newFoto.id + ".opacity"
-        m.fadeInterpolator.keyValue = [0, 1]
         m.fadeBusy = true
         m.fade.control = "START"
         m.fotoReady = true
