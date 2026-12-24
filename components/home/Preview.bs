@@ -73,14 +73,17 @@ end sub
 sub startPreviewExit()
     direction = m.top.motionDirection
     if direction > 0
-        m.exitMotion.keyValue = [[0, 0], [0, -42]]
-        m.exitOpacity.keyValue = [1, 0.82]
-        m.enterMotion.keyValue = [[0, 42], [0, 0]]
+        m.exitMotion.keyValue = [[0, 0], [0, -120]]
+        m.enterMotion.keyValue = [[0, 120], [0, 0]]
     else
-        m.exitMotion.keyValue = [[0, 0], [0, 42]]
-        m.exitOpacity.keyValue = [1, 0.82]
-        m.enterMotion.keyValue = [[0, -42], [0, 0]]
+        m.exitMotion.keyValue = [[0, 0], [0, 120]]
+        m.enterMotion.keyValue = [[0, -120], [0, 0]]
     end if
+    m.exitScale.keyValue = [[1, 1], [0.96, 0.96]]
+    m.enterScale.keyValue = [[0.96, 0.96], [1, 1]]
+    m.exitOpacity.keyValue = [1, 0.72]
+    m.exitAnimation.control = "STOP"
+    m.enterAnimation.control = "STOP"
     m.transitionBusy = true
     m.transitionStage = "exit"
     m.exitAnimation.control = "START"
