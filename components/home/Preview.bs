@@ -117,11 +117,13 @@ sub loadInfo()
         maxWidth: 400,
         maxHeight: 160
     })
-    if isValid(m.cache[item.id])
-        return
-    end if
     if isValid(m.task)
         m.task.unobserveField("info")
+        m.task.control = "STOP"
+        m.task = invalid
+    end if
+    if isValid(m.cache[item.id])
+        return
     end if
     m.task = CreateObject("roSGNode", "OverviewTask")
     m.task.itemId = item.id
