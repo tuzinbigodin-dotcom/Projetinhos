@@ -1428,10 +1428,7 @@ sub showAt(at as dynamic)
         end if
     end if
     if not isMediaNode(item)
-        if isValid(m.preview)
-            m.preview.getParent().removeChild(m.preview)
-            m.preview = invalid
-        end if
+        if isValid(m.preview) then m.preview.visible = false
         m.shown = invalid
         return
     end if
