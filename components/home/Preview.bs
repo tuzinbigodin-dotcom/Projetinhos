@@ -13,6 +13,11 @@ sub init()
     m.pendingFotoUrl = ""
     m.pendingLogoUrl = ""
     m.fotoReady = false
+    m.fade = m.top.findNode("trocaImagem")
+    m.fadeInterpolator = m.top.findNode("fadeImagem")
+    m.fade.observeField("state", "onFadeComplete")
+    m.fadeBusy = false
+    m.fadeTarget = invalid
     m.logoReady = false
     m.cache = {}
     m.logo.visible = false
