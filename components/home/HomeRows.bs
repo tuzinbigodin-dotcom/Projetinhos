@@ -1573,11 +1573,7 @@ sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer, t
             index = (start + i) mod count
             item = row.getChild(index)
             if isMediaNode(item)
-                id = item.id
-                if isValid(item.json) and isValid(item.json.SeriesId)
-                    id = item.json.SeriesId
-                end if
-                uri = ImageURL(id, "Backdrop", {
+                uri = PreviewBackdropURL(item, {
                     maxWidth: 960,
                     maxHeight: 540
                 })
