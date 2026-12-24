@@ -1468,8 +1468,17 @@ sub showAt(at as dynamic)
     if isValid(m.shown) and isValid(m.preview.item) and m.shown[0] = at[0] and m.shown[1] = at[1] and m.preview.item.isSameNode(item)
         return
     end if
-    ' Do not animate the preview container when changing rows or titles.
-    ' Only its content changes; the page and current backdrop stay in place.
+    ' Move the preview in depth when the focused row changes.
+    ' Horizontal movement within the same row keeps the lightweight image crossfade.
+    direction = 0
+    if isValid(m.shown)
+        if at[0] > m.shown[0]
+            direction = 1
+        else if at[0] < m.shown[0]
+            direction = -1
+        end if
+    end if
+    m.preview.motionDirection = direction
     m.shown = [
         at[0]
         at[1]
