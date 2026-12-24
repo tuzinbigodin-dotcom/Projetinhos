@@ -14,7 +14,9 @@ sub init()
     m.pendingLogoUrl = ""
     m.fotoReady = false
     m.fade = m.top.findNode("trocaImagem")
-    m.fadeInterpolator = m.top.findNode("fadeImagem")
+    ' Interpolators fixos: evitam trocar o destino da animação em tempo de execução.
+    m.fadeA = m.top.findNode("fadeFotoA")
+    m.fadeB = m.top.findNode("fadeFotoB")
     m.fade.observeField("state", "onFadeComplete")
     m.fadeBusy = false
     m.fadeTarget = invalid
