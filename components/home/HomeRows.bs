@@ -1566,7 +1566,7 @@ sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer, t
     count = 0
     if isValid(row) then count = row.getChildCount()
 
-    for i = 0 to 2
+    for i = 0 to total - 1
         uri = ""
         if count > 0
             index = (start + i) mod count
