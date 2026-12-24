@@ -24,10 +24,8 @@ sub onItem()
     m.fotoReady = false
     m.logoReady = false
     m.pendingItemId = item.id
-    m.foto.uri = ""
-    m.foto.opacity = 0
-    m.logo.uri = ""
-    m.logo.visible = false
+    ' Mantém a imagem atual enquanto o Poster busca a próxima usando loadingBitmapUri.
+    m.foto.opacity = 1
     showInfo(m.cache[item.id])
 
     dir = m.top.dir
