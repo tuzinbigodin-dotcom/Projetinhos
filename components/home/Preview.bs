@@ -33,24 +33,61 @@ sub init()
     m.logo.visible = false
 end sub
 
-sub onItem()
-    item = m.top.item
+sub setState(state as object)
+    if not isValid(state) or not isValid(state.item) then return
+
+    ' Keep the whole carousel state together while an animation is running.
     if m.transitionBusy
-        ' During rapid navigation, keep only the latest focused item.
-        m.queuedItem = item
+        m.queuedState = state
         return
     end if
 
-    if isValid(m.currentItem) and m.top.motionDirection <> 0
-        startPreviewTransition(item)
+    direction = 0
+    if isValid(m.currentState)
+        if state.rowIndex > m.currentState.rowIndex
+            direction = 1
+        else if state.rowIndex < m.currentState.rowIndex
+            direction = -1
+        end if
+    end if
+
+    if state.animate = true and direction <> 0 and isValid(m.currentState)
+        startPreviewTransition(state, direction)
     else
-        applyPreviewItem(item)
+        applyPreviewState(state)
     end if
 end sub
 
-sub startPreviewTransition(item as object)
-    ' Snapshot the complete currently rendered preview. Its Posters, labels and
-    ' loaded image URIs remain on the outgoing clone while the live group updates.
+sub applyPreviewState(state as object)
+    m.currentState = state
+    m.top.item = state.item
+    m.top.findNode("titulo").text = state.title
+    m.top.findNode("proximo").text = state.nextTitle
+    setPosterRow("p", 4, state.posters)
+    setPosterRow("n", 7, state.nextPosters)
+    applyPreviewItem(state.item)
+end sub
+
+sub setPosterRow(prefix as string, total as integer, urls as object)
+    for i = 0 to total - 1
+        poster = m.top.findNode(prefix + i.ToStr())
+        uri = ""
+        if i < urls.count() then uri = urls[i]
+
+        if uri <> ""
+            if poster.uri <> uri
+                poster.loadingBitmapUri = poster.uri
+                poster.uri = uri
+            end if
+        else
+            poster.loadingBitmapUri = ""
+            poster.uri = ""
+        end if
+    end for
+end sub
+
+sub startPreviewTransition(state as object, direction as integer)
+    ' Keep a snapshot of the complete outgoing state while the live preview updates.
     m.outgoingPreview = m.previewContent.clone(true)
     m.outgoingPreview.id = "tudoOutgoing"
     m.outgoingPreview.translation = [0, 0]
@@ -58,34 +95,57 @@ sub startPreviewTransition(item as object)
     m.outgoingPreview.opacity = 1
     m.viewport.appendChild(m.outgoingPreview)
 
-    direction = m.top.motionDirection
     if direction > 0
-        m.outgoingPreview.translation = [0, 0]
         m.previewContent.translation = [0, 120]
     else
-        m.outgoingPreview.translation = [0, 0]
         m.previewContent.translation = [0, -120]
     end if
-
     m.previewContent.scale = [0.94, 0.94]
     m.previewContent.opacity = 0.68
     m.transitionBusy = true
-    applyPreviewItem(item)
+    applyPreviewState(state)
 
-    ' Both visual layers are driven by the same Animation and move concurrently.
+    ' Build the animation after the outgoing clone exists so every target resolves.
+    m.transitionAnimation = m.top.createChild("Animation")
+    m.transitionAnimation.duration = 0.42
+    m.transitionAnimation.easeFunction = "inOutCubic"
+    m.transitionAnimation.observeField("state", "onPreviewTransitionComplete")
+
     if direction > 0
-        m.top.findNode("previewOldMotion").keyValue = [[0, 0], [0, -120]]
-        m.top.findNode("previewNewMotion").keyValue = [[0, 120], [0, 0]]
+        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, -120])
+        addTransitionVector("tudo.translation", [0, 120], [0, 0])
     else
-        m.top.findNode("previewOldMotion").keyValue = [[0, 0], [0, 120]]
-        m.top.findNode("previewNewMotion").keyValue = [[0, -120], [0, 0]]
+        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, 120])
+        addTransitionVector("tudo.translation", [0, -120], [0, 0])
     end if
-    m.transitionAnimation.control = "STOP"
+    addTransitionVector("tudoOutgoing.scale", [1, 1], [0.94, 0.94])
+    addTransitionFloat("tudoOutgoing.opacity", 1, 0.68)
+    addTransitionVector("tudo.scale", [0.94, 0.94], [1, 1])
+    addTransitionFloat("tudo.opacity", 0.68, 1)
+
     m.transitionAnimation.control = "START"
 end sub
 
+sub addTransitionVector(target as string, fromValue as object, toValue as object)
+    interpolator = m.transitionAnimation.createChild("Vector2DFieldInterpolator")
+    interpolator.fieldToInterp = target
+    interpolator.key = [0, 1]
+    interpolator.keyValue = [fromValue, toValue]
+end sub
+
+sub addTransitionFloat(target as string, fromValue as float, toValue as float)
+    interpolator = m.transitionAnimation.createChild("FloatFieldInterpolator")
+    interpolator.fieldToInterp = target
+    interpolator.key = [0, 1]
+    interpolator.keyValue = [fromValue, toValue]
+end sub
+
 sub onPreviewTransitionComplete()
-    if m.transitionAnimation.state <> "stopped" or not m.transitionBusy then return
+    if not isValid(m.transitionAnimation) or m.transitionAnimation.state <> "stopped" or not m.transitionBusy then return
+
+    m.transitionAnimation.unobserveField("state")
+    m.top.removeChild(m.transitionAnimation)
+    m.transitionAnimation = invalid
 
     if isValid(m.outgoingPreview)
         m.viewport.removeChild(m.outgoingPreview)
@@ -96,14 +156,10 @@ sub onPreviewTransitionComplete()
     m.previewContent.opacity = 1
     m.transitionBusy = false
 
-    if isValid(m.queuedItem)
-        item = m.queuedItem
-        m.queuedItem = invalid
-        if m.top.motionDirection <> 0
-            startPreviewTransition(item)
-        else
-            applyPreviewItem(item)
-        end if
+    if isValid(m.queuedState)
+        state = m.queuedState
+        m.queuedState = invalid
+        setState(state)
     end if
 end sub
 
