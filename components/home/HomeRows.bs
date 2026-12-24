@@ -1541,3 +1541,47 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
         end if
     end for
 end sub
+
+' Baixa antecipadamente os backdrops dos próximos títulos para reduzir a espera ao navegar.
+sub prefetchPreviewImages(row as dynamic, start as integer)
+    if not isValid(row) then return
+
+    if not isValid(m.preview.prefetchers)
+        m.preview.prefetchers = []
+        for i = 0 to 2
+            poster = CreateObject("roSGNode", "Poster")
+            poster.width = 960
+            poster.height = 540
+            poster.loadWidth = 960
+            poster.loadHeight = 540
+            poster.loadDisplayMode = "limitSize"
+            poster.opacity = 0
+            m.preview.appendChild(poster)
+            m.preview.prefetchers.push(poster)
+        end for
+    end if
+
+    count = row.getChildCount()
+    for i = 0 to 2
+        uri = ""
+        if count > 0
+            index = (start + i) mod count
+            item = row.getChild(index)
+            if isMediaNode(item)
+                id = item.id
+                if isValid(item.json) and isValid(item.json.SeriesId)
+                    id = item.json.SeriesId
+                end if
+                uri = ImageURL(id, "Backdrop", {
+                    maxWidth: 960,
+                    maxHeight: 540
+                })
+            end if
+        end if
+
+        poster = m.preview.prefetchers[i]
+        if poster.uri <> uri
+            poster.uri = uri
+        end if
+    end for
+end sub
