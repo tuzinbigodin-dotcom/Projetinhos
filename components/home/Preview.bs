@@ -103,10 +103,6 @@ function imageId(item as object) as string
     return item.id
 end function
 
-sub onLogo()
-    m.top.findNode("nome").visible = m.logo.loadStatus <> "ready"
-end sub
-
 sub loadInfo()
     item = m.top.item
     id = imageId(item)
