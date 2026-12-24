@@ -27,24 +27,87 @@ end sub
 
 sub onItem()
     item = m.top.item
-    ' Finish an in-flight crossfade cleanly before accepting the next selection.
+    if m.transitionBusy
+        ' Coalesce rapid navigation: only the most recently focused item is kept.
+        m.queuedItem = item
+        return
+    end if
+
+    if isValid(m.currentItem) and m.top.motionDirection <> 0
+        m.queuedItem = item
+        startPreviewExit()
+    else
+        applyPreviewItem(item)
+    end if
+end sub
+
+sub applyPreviewItem(item as object)
     if m.fadeBusy
         m.fade.control = "STOP"
         finishFotoFade()
     end if
-    ' Não manter a arte do título anterior: usa o fundo neutro do card durante a troca.
+
     m.top.findNode("box").visible = true
     m.fotoReady = false
     m.logoReady = false
     m.pendingItemId = item.id
-    ' Mantém a imagem atual enquanto o Poster busca a próxima usando loadingBitmapUri.
     m.foto.opacity = 1
     showInfo(m.cache[item.id])
-
-    ' A prévia permanece fixa durante a navegação.
-    ' A troca de item atualiza apenas os dados e a arte, sem reiniciar animações.
-
     loadInfo()
+    m.currentItem = item
+end sub
+
+sub startPreviewExit()
+    direction = m.top.motionDirection
+    if direction > 0
+        m.exitMotion.keyValue = [[0, 0], [0, -42]]
+        m.exitOpacity.keyValue = [1, 0.82]
+        m.enterMotion.keyValue = [[0, 42], [0, 0]]
+    else
+        m.exitMotion.keyValue = [[0, 0], [0, 42]]
+        m.exitOpacity.keyValue = [1, 0.82]
+        m.enterMotion.keyValue = [[0, -42], [0, 0]]
+    end if
+    m.transitionBusy = true
+    m.transitionStage = "exit"
+    m.exitAnimation.control = "START"
+end sub
+
+sub onPreviewExitComplete()
+    if m.transitionStage <> "exit" or m.exitAnimation.state <> "stopped" then return
+    item = m.queuedItem
+    if not isValid(item) then
+        m.transitionBusy = false
+        m.transitionStage = ""
+        m.top.findNode("tudo").translation = [0, 0]
+        m.top.findNode("tudo").opacity = 1
+        return
+    end if
+
+    m.queuedItem = invalid
+    m.top.findNode("tudo").translation = [0, 42 * (0 - m.top.motionDirection)]
+    m.top.findNode("tudo").opacity = 0.82
+    applyPreviewItem(item)
+    m.transitionStage = "enter"
+    m.enterAnimation.control = "START"
+end sub
+
+sub onPreviewEnterComplete()
+    if m.transitionStage <> "enter" or m.enterAnimation.state <> "stopped" then return
+    m.top.findNode("tudo").translation = [0, 0]
+    m.top.findNode("tudo").opacity = 1
+    m.transitionBusy = false
+    m.transitionStage = ""
+    if isValid(m.queuedItem)
+        item = m.queuedItem
+        m.queuedItem = invalid
+        if m.top.motionDirection <> 0
+            m.queuedItem = item
+            startPreviewExit()
+        else
+            applyPreviewItem(item)
+        end if
+    end if
 end sub
 
 sub onFoto()
