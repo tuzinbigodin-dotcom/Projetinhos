@@ -1541,42 +1541,77 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
     end for
 end sub
 
-' Baixa antecipadamente os backdrops dos próximos títulos para reduzir a espera ao navegar.
-sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer, total as integer)
-    if not isValid(m.prefetchers) or m.prefetchers.count() = 0
-        m.prefetchers = []
-        for i = 0 to 5
+' Build a deduplicated queue of all media backdrops without blocking the UI.
+sub queueAllPreviewBackdrops()
+    if not isValid(m.prefetchQueue) then m.prefetchQueue = []
+    if not isValid(m.prefetchSeen) then m.prefetchSeen = {}
+
+    if not isValid(m.prefetchPool)
+        m.prefetchPool = []
+        m.prefetchCursor = 0
+        m.prefetchBusy = {}
+        parent = m.top.getParent()
+        if not isValid(parent) then return
+
+        ' Three asynchronous Poster loaders: enough throughput without a burst
+        ' of image downloads/decodes competing with the visible home screen.
+        for i = 0 to 2
             poster = CreateObject("roSGNode", "Poster")
+            poster.id = "adalPreviewPrefetch" + i.ToStr()
             poster.width = 960
             poster.height = 540
             poster.loadWidth = 960
             poster.loadHeight = 540
             poster.loadDisplayMode = "limitSize"
             poster.opacity = 0
-            m.preview.appendChild(poster)
-            m.prefetchers.push(poster)
+            poster.observeField("loadStatus", "onGlobalPrefetchStatus")
+            parent.appendChild(poster)
+            m.prefetchPool.push(poster)
+            m.prefetchBusy[poster.id] = false
         end for
     end if
 
-    count = 0
-    if isValid(row) then count = row.getChildCount()
-
-    for i = 0 to total - 1
-        uri = ""
-        if count > 0
-            index = (start + i) mod count
-            item = row.getChild(index)
+    if not isValid(m.top.content) then return
+    rows = m.top.content.getChildren(-1, 0)
+    for each row in rows
+        for i = 0 to row.getChildCount() - 1
+            item = row.getChild(i)
             if isMediaNode(item)
                 uri = PreviewBackdropURL(item, {
                     maxWidth: 960,
                     maxHeight: 540
                 })
+                if uri <> "" and not isValid(m.prefetchSeen[uri])
+                    m.prefetchSeen[uri] = true
+                    m.prefetchQueue.push(uri)
+                end if
             end if
-        end if
-
-        poster = m.prefetchers[offset + i]
-        if poster.uri <> uri
-            poster.uri = uri
-        end if
+        end for
     end for
+
+    ' Fill any idle loader. Active requests are never interrupted.
+    for each poster in m.prefetchPool
+        assignNextPrefetch(poster)
+    end for
+end sub
+
+sub assignNextPrefetch(poster as object)
+    if not isValid(poster) or not isValid(m.prefetchBusy) then return
+    if m.prefetchBusy[poster.id] = true then return
+    if m.prefetchCursor >= m.prefetchQueue.count() then return
+
+    uri = m.prefetchQueue[m.prefetchCursor]
+    m.prefetchCursor++
+    m.prefetchBusy[poster.id] = true
+    poster.uri = uri
+end sub
+
+sub onGlobalPrefetchStatus(msg as object)
+    poster = msg.getRoSGNode()
+    if not isValid(poster) then return
+    status = poster.loadStatus
+    if status <> "ready" and status <> "failed" then return
+
+    m.prefetchBusy[poster.id] = false
+    assignNextPrefetch(poster)
 end sub
