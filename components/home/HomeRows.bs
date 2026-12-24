@@ -1497,9 +1497,9 @@ sub showAt(at as dynamic)
     fillPosters("n", 7, nextRow, start)
     m.preview.item = item
 
-    ' Pré-carrega os backdrops da fileira atual e também da fileira logo abaixo.
+    ' Pré-carrega as próximas imagens da fileira atual e da próxima categoria.
     prefetchPreviewImages(row, at[1] + 1, 0, 3)
-    prefetchPreviewImages(nextRow, start, 3, 7)
+    prefetchPreviewImages(nextRow, start, 3, 3)
 end sub
 
 function isMediaNode(item as dynamic) as boolean
