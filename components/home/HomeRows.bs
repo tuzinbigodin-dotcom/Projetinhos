@@ -1419,13 +1419,15 @@ sub armPreview()
 end sub
 
 sub showAt(at as dynamic)
+    ' Não destrua a prévia durante os eventos intermediários de foco entre fileiras.
+    if not m.top.hasFocus() or not isValid(at) or at.count() <> 2 or not isValid(m.top.content)
+        return
+    end if
+
     item = invalid
-    row = invalid
-    if m.top.hasFocus() and isValid(at) and at.count() = 2 and isValid(m.top.content)
-        row = m.top.content.getChild(at[0])
-        if isValid(row)
-            item = row.getChild(at[1])
-        end if
+    row = m.top.content.getChild(at[0])
+    if isValid(row)
+        item = row.getChild(at[1])
     end if
     if not isMediaNode(item)
         if isValid(m.preview) then m.preview.visible = false
