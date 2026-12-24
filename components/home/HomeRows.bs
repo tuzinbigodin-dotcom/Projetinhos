@@ -31,9 +31,6 @@ sub init()
 
     m.top.observeField("rowItemSelected", "itemSelected")
     m.top.observeField("rowItemFocused", "armPreview")
-    ' reagem no começo da rolagem, sem esperar ela terminar
-    m.top.observeField("currFocusColumn", "onColumnMoving")
-    m.top.observeField("currFocusRow", "onRowMoving")
     m.top.observeField("focusedChild", "armPreview")
 
     ' Load the Libraries from API via task
@@ -1416,60 +1413,6 @@ function filterNodeArray(nodeArray as object, nodeKey as string, excludeArray as
     end for
     return newNodeArray
 end function
-
-' o destino é o próximo inteiro no sentido em que o valor está andando
-function movingTo(v as float, last as dynamic) as integer
-    if not isValid(last) or v = last
-        return Int(v + 0.5)
-    end if
-    if v > last
-        return -Int(-v)
-    end if
-    return Int(v)
-end function
-
-sub onColumnMoving()
-    v = m.top.currFocusColumn
-    col = movingTo(v, m.lastCol)
-    m.lastCol = v
-    if not isValid(m.shown)
-        return
-    end if
-    ' trocando de fileira: quem cuida é onRowMoving
-    if Abs(m.top.currFocusRow - Int(m.top.currFocusRow + 0.5)) > 0.01
-        return
-    end if
-    row = m.top.content.getChild(m.shown[0])
-    if not isValid(row) or row.getChildCount() = 0
-        return
-    end if
-    count = row.getChildCount()
-    showAt([
-        m.shown[0]
-        (col + count) mod count
-    ])
-end sub
-
-sub onRowMoving()
-    v = m.top.currFocusRow
-    r = movingTo(v, m.lastRow)
-    m.lastRow = v
-    if not isValid(m.shown) or not isValid(m.cols) or r = m.shown[0]
-        return
-    end if
-    row = m.top.content.getChild(r)
-    if not isValid(row)
-        return
-    end if
-    col = 0
-    if isValid(m.cols[row.title])
-        col = m.cols[row.title]
-    end if
-    showAt([
-        r
-        col
-    ])
-end sub
 
 sub armPreview()
     showAt(m.top.rowItemFocused)
