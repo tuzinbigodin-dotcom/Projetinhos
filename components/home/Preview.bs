@@ -25,6 +25,11 @@ end sub
 
 sub onItem()
     item = m.top.item
+    ' Finish an in-flight crossfade cleanly before accepting the next selection.
+    if m.fadeBusy
+        m.fade.control = "STOP"
+        finishFotoFade()
+    end if
     ' Não manter a arte do título anterior: usa o fundo neutro do card durante a troca.
     m.top.findNode("box").visible = true
     m.fotoReady = false
