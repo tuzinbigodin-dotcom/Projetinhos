@@ -1450,6 +1450,7 @@ sub showAt(at as dynamic)
         end for
         parent.insertChild(m.preview, position)
     end if
+    m.preview.visible = true
     if not isValid(m.cols)
         m.cols = {}
     end if
