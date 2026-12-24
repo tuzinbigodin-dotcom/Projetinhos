@@ -251,6 +251,10 @@ sub setRowItemSize()
 
     restoreFavoriteFocusForRefresh()
 
+    ' Queue every available preview backdrop in the background. The loader keeps
+    ' only three requests active so the initial screen remains responsive.
+    queueAllPreviewBackdrops()
+
     ' If we have processed the expected number of content rows, stop the loading timer and run the complete function
     if m.expectedRowCount = m.processedRowCount
         m.loadingTimer.control = "stop"
@@ -1419,22 +1423,29 @@ sub armPreview()
 end sub
 
 sub showAt(at as dynamic)
-    item = invalid
-    row = invalid
-    if m.top.hasFocus() and isValid(at) and at.count() = 2 and isValid(m.top.content)
-        row = m.top.content.getChild(at[0])
-        if isValid(row)
-            item = row.getChild(at[1])
-        end if
-    end if
-    if not isMediaNode(item)
-        if isValid(m.preview)
-            m.preview.getParent().removeChild(m.preview)
-            m.preview = invalid
-        end if
-        m.shown = invalid
+    ' Esconde a prévia apenas quando o foco realmente sai da lista de fileiras.
+    if not m.top.hasFocus()
+        if isValid(m.preview) then m.preview.visible = false
         return
     end if
+    ' rowItemFocused pode ficar inválido por um instante durante a troca de fileira.
+    if not isValid(at) or at.count() <> 2 or not isValid(m.top.content)
+        return
+    end if
+
+    item = invalid
+    row = m.top.content.getChild(at[0])
+    if isValid(row)
+        item = row.getChild(at[1])
+    end if
+    if not isMediaNode(item)
+        if isValid(m.preview) then m.preview.visible = false
+        m.shown = invalid
+        m.shownItem = invalid
+        return
+    end if
+
+    previewWasVisible = false
     if not isValid(m.preview)
         m.preview = CreateObject("roSGNode", "Preview")
         m.preview.translation = [
@@ -1451,40 +1462,17 @@ sub showAt(at as dynamic)
             end if
         end for
         parent.insertChild(m.preview, position)
+    else
+        previewWasVisible = m.preview.visible
     end if
+    m.preview.visible = true
     if not isValid(m.cols)
         m.cols = {}
     end if
-    ' mesmo título: não repete a animação
-    if isValid(m.shown) and isValid(m.preview.item) and m.shown[0] = at[0] and m.shown[1] = at[1] and m.preview.item.isSameNode(item)
+    if isValid(m.shown) and isValid(m.shownItem) and m.shown[0] = at[0] and m.shown[1] = at[1] and m.shownItem.isSameNode(item)
         return
     end if
-    dir = [
-        0
-        0
-    ]
-    if isValid(m.shown)
-        if at[0] <> m.shown[0]
-            dir = [
-                0
-                (at[0] > m.shown[0]) ? 1 : -1
-            ]
-        else
-            dir = [
-                (at[1] = (m.shown[1] + 1) mod row.getChildCount()) ? 1 : -1
-                0
-            ]
-        end if
-    end if
-    m.shown = [
-        at[0]
-        at[1]
-    ]
-    m.preview.dir = dir
-    m.cols[row.title] = at[1]
-    m.preview.findNode("titulo").text = row.title
-    m.preview.findNode("faixa").visible = true
-    fillPosters("p", 4, row, at[1] + 1)
+
     nextRow = m.top.content.getChild(at[0] + 1)
     title = ""
     start = 0
@@ -1494,9 +1482,23 @@ sub showAt(at as dynamic)
             start = m.cols[title]
         end if
     end if
-    m.preview.findNode("proximo").text = title
-    fillPosters("n", 7, nextRow, start)
-    m.preview.item = item
+
+    state = {
+        item: item,
+        title: row.title,
+        posters: getPosterURLs(row, at[1] + 1, 4),
+        nextTitle: title,
+        nextPosters: getPosterURLs(nextRow, start, 7),
+        rowIndex: at[0],
+        animate: previewWasVisible and isValid(m.shown)
+    }
+    m.preview.callFunc("setState", state)
+    m.shown = [
+        at[0]
+        at[1]
+    ]
+    m.shownItem = item
+    m.cols[row.title] = at[1]
 end sub
 
 function isMediaNode(item as dynamic) as boolean
@@ -1507,22 +1509,105 @@ function isMediaNode(item as dynamic) as boolean
     return kind = "movie" or kind = "series" or kind = "episode"
 end function
 
-sub fillPosters(prefix as string, total as integer, row as dynamic, start as integer)
+function getPosterURLs(row as dynamic, start as integer, total as integer) as object
+    urls = []
+    count = 0
+    if isValid(row) then count = row.getChildCount()
+
     for k = 0 to total - 1
         uri = ""
-        if isValid(row) and row.getChildCount() > k
-            item = row.getChild((start + k) mod row.getChildCount())
+        if count > 0
+            index = (start + k) mod count
+            item = row.getChild(index)
             if isMediaNode(item)
-                id = item.id
-                if isValid(item.json) and isValid(item.json.SeriesId)
-                    id = item.json.SeriesId
+                if isValid(item.json)
+                    uri = ItemImageURL(item.json, "Primary", {
+                        maxWidth: 400,
+                        maxHeight: 600
+                    })
                 end if
-                uri = ImageURL(id, "Primary", {
-                    maxWidth: 400,
-                    maxHeight: 600
-                })
+                if uri = "" and isValidAndNotEmpty(item.posterURL)
+                    uri = item.posterURL
+                end if
             end if
         end if
-        m.preview.findNode(prefix + k.ToStr()).uri = uri
+        urls.push(uri)
     end for
+
+    return urls
+end function
+
+' Build a deduplicated queue of all media backdrops without blocking the UI.
+sub queueAllPreviewBackdrops()
+    if not isValid(m.prefetchQueue) then m.prefetchQueue = []
+    if not isValid(m.prefetchSeen) then m.prefetchSeen = {}
+
+    if not isValid(m.prefetchPool)
+        m.prefetchPool = []
+        m.prefetchCursor = 0
+        m.prefetchBusy = {}
+        parent = m.top.getParent()
+        if not isValid(parent) then return
+
+        ' Three asynchronous Poster loaders: enough throughput without a burst
+        ' of image downloads/decodes competing with the visible home screen.
+        for i = 0 to 2
+            poster = CreateObject("roSGNode", "Poster")
+            poster.id = "adalPreviewPrefetch" + i.ToStr()
+            poster.width = 960
+            poster.height = 540
+            poster.loadWidth = 960
+            poster.loadHeight = 540
+            poster.loadDisplayMode = "limitSize"
+            poster.opacity = 0
+            poster.observeField("loadStatus", "onGlobalPrefetchStatus")
+            parent.appendChild(poster)
+            m.prefetchPool.push(poster)
+            m.prefetchBusy[poster.id] = false
+        end for
+    end if
+
+    if not isValid(m.top.content) then return
+    rows = m.top.content.getChildren(-1, 0)
+    for each row in rows
+        for i = 0 to row.getChildCount() - 1
+            item = row.getChild(i)
+            if isMediaNode(item)
+                uri = PreviewBackdropURL(item, {
+                    maxWidth: 960,
+                    maxHeight: 540
+                })
+                if uri <> "" and not isValid(m.prefetchSeen[uri])
+                    m.prefetchSeen[uri] = true
+                    m.prefetchQueue.push(uri)
+                end if
+            end if
+        end for
+    end for
+
+    ' Fill any idle loader. Active requests are never interrupted.
+    for each poster in m.prefetchPool
+        assignNextPrefetch(poster)
+    end for
+end sub
+
+sub assignNextPrefetch(poster as object)
+    if not isValid(poster) or not isValid(m.prefetchBusy) then return
+    if m.prefetchBusy[poster.id] = true then return
+    if m.prefetchCursor >= m.prefetchQueue.count() then return
+
+    uri = m.prefetchQueue[m.prefetchCursor]
+    m.prefetchCursor++
+    m.prefetchBusy[poster.id] = true
+    poster.uri = uri
+end sub
+
+sub onGlobalPrefetchStatus(msg as object)
+    poster = msg.getRoSGNode()
+    if not isValid(poster) then return
+    status = poster.loadStatus
+    if status <> "ready" and status <> "failed" then return
+
+    m.prefetchBusy[poster.id] = false
+    assignNextPrefetch(poster)
 end sub

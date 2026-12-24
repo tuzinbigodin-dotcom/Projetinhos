@@ -5,97 +5,245 @@ import "pkg:/source/utils/metaText.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
-    m.foto = m.top.findNode("foto")
+    m.foto = m.top.findNode("fotoA")
+    m.fotoNext = m.top.findNode("fotoB")
+    m.fotoNext.observeField("loadStatus", "onFoto")
     m.logo = m.top.findNode("logo")
-    m.preloadFoto = m.top.findNode("preloadFoto")
-    m.preloadLogo = m.top.findNode("preloadLogo")
-    m.preloadFoto.observeField("loadStatus", "onFoto")
-    m.preloadLogo.observeField("loadStatus", "onLogo")
+    m.logo.observeField("loadStatus", "onLogo")
+    m.viewport = m.top.findNode("viewport")
+    m.previewContent = m.top.findNode("tudo")
+    m.outgoingPreview = invalid
+    m.transitionAnimation = invalid
+    m.transitionBusy = false
+    m.queuedState = invalid
+    m.currentState = invalid
+    m.currentItem = invalid
+    m.pendingFotoUrl = ""
+    m.pendingLogoUrl = ""
     m.fotoReady = false
+    m.fade = m.top.findNode("trocaImagem")
+    ' Interpolators fixos: evitam trocar o destino da animação em tempo de execução.
+    m.fadeA = m.top.findNode("fadeFotoA")
+    m.fadeB = m.top.findNode("fadeFotoB")
+    m.fade.observeField("state", "onFadeComplete")
+    m.fadeBusy = false
+    m.fadeTarget = invalid
     m.logoReady = false
     m.cache = {}
     m.logo.visible = false
 end sub
 
-sub onItem()
-    item = m.top.item
-    ' Mantém a última imagem na tela enquanto as imagens do novo título carregam.
+sub setState(state as object)
+    if not isValid(state) or not isValid(state.item) then return
+
+    ' Keep the whole carousel state together while an animation is running.
+    if m.transitionBusy
+        m.queuedState = state
+        return
+    end if
+
+    direction = 0
+    if isValid(m.currentState)
+        if state.rowIndex > m.currentState.rowIndex
+            direction = 1
+        else if state.rowIndex < m.currentState.rowIndex
+            direction = -1
+        end if
+    end if
+
+    if state.animate = true and direction <> 0 and isValid(m.currentState)
+        startPreviewTransition(state, direction)
+    else
+        applyPreviewState(state)
+    end if
+end sub
+
+sub applyPreviewState(state as object)
+    m.currentState = state
+    m.top.item = state.item
+    m.top.findNode("titulo").text = state.title
+    m.top.findNode("proximo").text = state.nextTitle
+    setPosterRow("p", 4, state.posters)
+    setPosterRow("n", 7, state.nextPosters)
+    applyPreviewItem(state.item)
+end sub
+
+sub setPosterRow(prefix as string, total as integer, urls as object)
+    for i = 0 to total - 1
+        poster = m.top.findNode(prefix + i.ToStr())
+        uri = ""
+        if i < urls.count() then uri = urls[i]
+
+        if uri <> ""
+            if poster.uri <> uri
+                poster.loadingBitmapUri = poster.uri
+                poster.uri = uri
+            end if
+        else
+            poster.loadingBitmapUri = ""
+            poster.uri = ""
+        end if
+    end for
+end sub
+
+sub startPreviewTransition(state as object, direction as integer)
+    ' Keep a snapshot of the complete outgoing state while the live preview updates.
+    m.outgoingPreview = m.previewContent.clone(true)
+    m.outgoingPreview.id = "tudoOutgoing"
+    m.outgoingPreview.translation = [0, 0]
+    m.outgoingPreview.scale = [1, 1]
+    m.outgoingPreview.opacity = 1
+    m.viewport.appendChild(m.outgoingPreview)
+
+    if direction > 0
+        m.previewContent.translation = [0, 120]
+    else
+        m.previewContent.translation = [0, -120]
+    end if
+    m.previewContent.scale = [0.94, 0.94]
+    m.previewContent.opacity = 0.68
+    m.transitionBusy = true
+    applyPreviewState(state)
+
+    ' Build the animation after the outgoing clone exists so every target resolves.
+    m.transitionAnimation = m.top.createChild("Animation")
+    m.transitionAnimation.duration = 0.42
+    m.transitionAnimation.easeFunction = "inOutCubic"
+    m.transitionAnimation.observeField("state", "onPreviewTransitionComplete")
+
+    if direction > 0
+        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, -120])
+        addTransitionVector("tudo.translation", [0, 120], [0, 0])
+    else
+        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, 120])
+        addTransitionVector("tudo.translation", [0, -120], [0, 0])
+    end if
+    addTransitionVector("tudoOutgoing.scale", [1, 1], [0.94, 0.94])
+    addTransitionFloat("tudoOutgoing.opacity", 1, 0.68)
+    addTransitionVector("tudo.scale", [0.94, 0.94], [1, 1])
+    addTransitionFloat("tudo.opacity", 0.68, 1)
+
+    m.transitionAnimation.control = "START"
+end sub
+
+sub addTransitionVector(target as string, fromValue as object, toValue as object)
+    interpolator = m.transitionAnimation.createChild("Vector2DFieldInterpolator")
+    interpolator.fieldToInterp = target
+    interpolator.key = [0, 1]
+    interpolator.keyValue = [fromValue, toValue]
+end sub
+
+sub addTransitionFloat(target as string, fromValue as float, toValue as float)
+    interpolator = m.transitionAnimation.createChild("FloatFieldInterpolator")
+    interpolator.fieldToInterp = target
+    interpolator.key = [0, 1]
+    interpolator.keyValue = [fromValue, toValue]
+end sub
+
+sub onPreviewTransitionComplete()
+    if not isValid(m.transitionAnimation) or m.transitionAnimation.state <> "stopped" or not m.transitionBusy then return
+
+    m.transitionAnimation.unobserveField("state")
+    m.top.removeChild(m.transitionAnimation)
+    m.transitionAnimation = invalid
+
+    if isValid(m.outgoingPreview)
+        m.viewport.removeChild(m.outgoingPreview)
+        m.outgoingPreview = invalid
+    end if
+    m.previewContent.translation = [0, 0]
+    m.previewContent.scale = [1, 1]
+    m.previewContent.opacity = 1
+    m.transitionBusy = false
+
+    if isValid(m.queuedState)
+        state = m.queuedState
+        m.queuedState = invalid
+        setState(state)
+    end if
+end sub
+
+sub applyPreviewItem(item as object)
+    if m.fadeBusy
+        m.fade.control = "STOP"
+        finishFotoFade()
+    end if
+
     m.top.findNode("box").visible = true
     m.fotoReady = false
     m.logoReady = false
     m.pendingItemId = item.id
+    m.foto.opacity = 1
     showInfo(m.cache[item.id])
-    dir = m.top.dir
-    ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
-    up = dir[1]
-    m.top.findNode("deslizaTudo").keyValue = [
-        [
-            0
-            up * 60
-        ]
-        [
-            0
-            0
-        ]
-    ]
-    m.top.findNode("deslizaFaixa").keyValue = [
-        [
-            dir[0] * 320
-            0
-        ]
-        [
-            0
-            0
-        ]
-    ]
-    m.top.findNode("deslizaBox").keyValue = [
-        [
-            dir[0] * 60
-            0
-        ]
-        [
-            0
-            0
-        ]
-    ]
-    m.top.findNode("some").keyValue = [
-        (up = 0) ? 0.4 : 1.0
-        1.0
-    ]
-    m.top.findNode("someTudo").keyValue = [
-        (up = 0) ? 1.0 : 0.35,
-        1.0
-    ]
-    m.top.findNode("abrir").control = "start"
-    ' Buscar dados e preparar as novas imagens sem apagar as que já estão na tela.
     loadInfo()
+    m.currentItem = item
 end sub
 
 sub onFoto()
-    status = m.preloadFoto.loadStatus
-    m.fotoReady = status = "ready" or status = "failed"
-    tryReveal()
+    if m.fotoNext.uri <> m.pendingFotoUrl then return
+    status = m.fotoNext.loadStatus
+    if status = "ready"
+        ' If navigation outruns the previous fade, finish that swap before starting
+        ' the next one. The visible backdrop is never moved or blanked.
+        if m.fadeBusy
+            m.fade.control = "STOP"
+            finishFotoFade()
+        end if
+
+        newFoto = m.fotoNext
+        oldFoto = m.foto
+        newFoto.unobserveField("loadStatus")
+        newFoto.opacity = 0
+        oldFoto.opacity = 1
+
+        ' Os dois destinos são declarados no XML; só variamos os valores.
+        if newFoto.id = "fotoA"
+            m.fadeA.keyValue = [0, 1]
+            m.fadeB.keyValue = [1, 0]
+        else
+            m.fadeA.keyValue = [1, 0]
+            m.fadeB.keyValue = [0, 1]
+        end if
+
+        m.fadeTarget = newFoto
+        m.fadeBusy = true
+        m.fade.control = "START"
+        m.fotoReady = true
+    else if status = "failed"
+        m.fotoReady = true
+    end if
+end sub
+
+sub onFadeComplete()
+    if m.fadeBusy and m.fade.state = "stopped"
+        finishFotoFade()
+    end if
+end sub
+
+sub finishFotoFade()
+    if not m.fadeBusy or not isValid(m.fadeTarget) then return
+    oldFoto = m.foto
+    newFoto = m.fadeTarget
+    newFoto.opacity = 1
+    oldFoto.opacity = 0
+    m.foto = newFoto
+    m.fotoNext = oldFoto
+    m.fadeTarget = invalid
+    m.fadeBusy = false
+    m.fotoNext.observeField("loadStatus", "onFoto")
 end sub
 
 sub onLogo()
-    status = m.preloadLogo.loadStatus
-    m.logoReady = status = "ready" or status = "failed"
-    tryReveal()
-end sub
-
-sub tryReveal()
-    if not m.fotoReady or not m.logoReady then return
-
-    ' O Poster de pré-carregamento já baixou os arquivos; trocar para a mesma URL
-    ' reaproveita o cache do SceneGraph sem deixar a prévia preta durante a espera.
-    if m.preloadFoto.loadStatus = "ready"
-        m.foto.uri = m.preloadFoto.uri
-    end if
-    if m.preloadLogo.loadStatus = "ready"
-        m.logo.uri = m.preloadLogo.uri
+    if m.logo.uri <> m.pendingLogoUrl then return
+    status = m.logo.loadStatus
+    if status = "ready"
+        m.logo.loadingBitmapUri = ""
         m.logo.visible = true
-    else
+        m.logoReady = true
+    else if status = "failed"
+        m.logo.loadingBitmapUri = ""
         m.logo.visible = false
+        m.logoReady = true
     end if
 end sub
 
@@ -108,28 +256,52 @@ end function
 
 sub loadInfo()
     item = m.top.item
-    id = imageId(item)
-    fotoUrl = ImageURL(id, "Backdrop", {
+    fotoUrl = PreviewBackdropURL(item, {
         maxWidth: 960,
         maxHeight: 540
     })
-    logoUrl = ImageURL(id, "Logo", {
-        maxWidth: 400,
-        maxHeight: 160
-    })
-    sameFoto = fotoUrl = m.preloadFoto.uri
-    sameLogo = logoUrl = m.preloadLogo.uri
-    m.preloadFoto.uri = fotoUrl
-    m.preloadLogo.uri = logoUrl
-    if sameFoto
-        status = m.preloadFoto.loadStatus
-        m.fotoReady = status = "ready" or status = "failed"
+    logoUrl = ""
+    if isValid(item.json)
+        logoUrl = ItemImageURL(item.json, "Logo", {
+            maxWidth: 400,
+            maxHeight: 160
+        })
     end if
-    if sameLogo
-        status = m.preloadLogo.loadStatus
-        m.logoReady = status = "ready" or status = "failed"
+    sameFoto = fotoUrl = m.foto.uri
+    sameLogo = logoUrl = m.logo.uri
+    m.pendingFotoUrl = fotoUrl
+    m.pendingLogoUrl = logoUrl
+
+    ' Double buffering: a arte atual permanece visível enquanto o Poster inativo carrega.
+    if fotoUrl = ""
+        ' Sem arte disponível: limpa a imagem anterior em vez de mostrar o título errado.
+        m.foto.uri = ""
+        m.fotoNext.uri = ""
+        m.foto.opacity = 0
+        m.fotoNext.opacity = 0
+        m.fotoReady = true
+    else if not sameFoto
+        if m.fotoNext.uri <> fotoUrl
+            m.fotoNext.opacity = 0
+            m.fotoNext.uri = fotoUrl
+        else if m.fotoNext.loadStatus = "ready"
+            onFoto()
+        end if
+    else
+        m.fotoReady = true
     end if
-    tryReveal()
+
+    if logoUrl = ""
+        m.logo.loadingBitmapUri = ""
+        m.logo.uri = ""
+        m.logo.visible = false
+        m.logoReady = true
+    else if not sameLogo
+        m.logo.loadingBitmapUri = m.logo.uri
+        m.logo.uri = logoUrl
+    else if m.logo.loadStatus = "ready"
+        m.logoReady = true
+    end if
     if isValid(m.task)
         m.task.unobserveField("info")
         m.task.control = "STOP"

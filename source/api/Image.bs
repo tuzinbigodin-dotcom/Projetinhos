@@ -129,6 +129,25 @@ function FirstItemImageURL(item as object, imgTypes as object, params = {} as ob
     return ""
 end function
 
+' Resolve a backdrop using the image tags supplied by Jellyfin, with safe image fallbacks.
+' Accepts either a HomeItem node or its JSON payload.
+function PreviewBackdropURL(item as dynamic, params = {} as object) as string
+    if not isValid(item) then return ""
+
+    data = item
+    if isValid(item.json) then data = item.json
+
+    url = ItemImageURL(data, ImageType.BACKDROP, params)
+    if not isValidAndNotEmpty(url)
+        url = ItemImageURL(data, ImageType.THUMB, params)
+    end if
+    if not isValidAndNotEmpty(url)
+        url = ItemImageURL(data, ImageType.PRIMARY, params)
+    end if
+
+    return url
+end function
+
 ' Returns an ImageData node for the item's own poster (Primary, then Logo, then Thumb),
 ' or invalid when the item has none of them.
 function PosterImage(item as object, params = {} as object) as dynamic

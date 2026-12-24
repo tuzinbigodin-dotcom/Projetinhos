@@ -2,12 +2,13 @@
 <component name="Preview" extends="Group">
     <interface>
         <field id="dir" type="vector2d" />
-        <field id="item" type="node" onChange="onItem" />
+        <field id="item" type="node" />
+        <function name="setState" />
     </interface>
     <children>
         <Rectangle width="1920" height="910" color="0x000000FF" />
-        <Group clippingRect="[0,0,1920,910]">
-            <Group id="tudo">
+        <Group id="viewport" clippingRect="[0,0,1920,910]">
+            <Group id="tudo" scaleRotateCenter="[960,455]">
                 <Label id="titulo" translation="[111,0]" width="1200" font="font:MediumBoldSystemFont" />
                 <Group id="faixa">
                     <Poster id="p0" translation="[991,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
@@ -20,14 +21,13 @@
                     <Poster uri="pkg:/images/poster-frame.png" translation="[1951,56]" width="300" height="460" />
                 </Group>
                 <Group id="box">
-                    <Rectangle translation="[111,56]" width="860" height="460" color="0x181818FF" />
-                    <Poster id="foto" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Rectangle translation="[111,56]" width="860" height="460" color="0x000000FF" />
+                    <Poster id="fotoA" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="1" />
+                    <Poster id="fotoB" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
                 </Group>
-                <Poster id="preloadFoto" translation="[0,0]" width="1" height="1" opacity="0" />
-                <Poster id="preloadLogo" translation="[0,0]" width="1" height="1" opacity="0" />
                 <Label id="meta" translation="[111,534]" height="36" vertAlign="center" font="font:SmallBoldSystemFont" />
                 <Poster id="selo" uri="pkg:/images/round.9.png" blendColor="0x1E90C8FF" height="36" visible="false" />
                 <Label id="idade" height="36" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" />
@@ -49,15 +49,16 @@
                 <Poster uri="pkg:/images/poster-frame.png" translation="[2031,762]" width="300" height="460" />
             </Group>
         </Group>
-        <Animation id="abrir" duration="0.22" easeFunction="outCubic">
+        <Animation id="abrir" duration="0.48" easeFunction="outCubic">
             <Vector2DFieldInterpolator id="deslizaTudo" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="tudo.translation" />
             <Vector2DFieldInterpolator id="deslizaFaixa" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="faixa.translation" />
             <Vector2DFieldInterpolator id="deslizaBox" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="box.translation" />
             <FloatFieldInterpolator id="someTudo" key="[0,1]" keyValue="[1,1]" fieldToInterp="tudo.opacity" />
             <FloatFieldInterpolator id="some" key="[0,1]" keyValue="[0.4,1]" fieldToInterp="box.opacity" />
         </Animation>
-        <Animation id="revela" duration="0.35" easeFunction="outQuad">
-            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" />
+        <Animation id="trocaImagem" duration="0.32" easeFunction="outCubic">
+            <FloatFieldInterpolator id="fadeFotoA" key="[0,1]" keyValue="[1,0]" fieldToInterp="fotoA.opacity" />
+            <FloatFieldInterpolator id="fadeFotoB" key="[0,1]" keyValue="[0,1]" fieldToInterp="fotoB.opacity" />
         </Animation>
-    </children>
+     </children>
 </component>
