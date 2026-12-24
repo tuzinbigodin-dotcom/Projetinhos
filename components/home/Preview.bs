@@ -29,16 +29,8 @@ sub onItem()
     m.foto.opacity = 1
     showInfo(m.cache[item.id])
 
-    ' A prévia não deve deslizar junto com cada título focado.
-    ' Isso fazia o backdrop antigo se mover antes de o novo terminar de carregar
-    ' e dava a impressão de que a tela inteira reiniciava ao descer de categoria.
-    abrir = m.top.findNode("abrir")
-    abrir.control = "stop"
-    m.top.findNode("tudo").translation = [0, 0]
-    m.top.findNode("faixa").translation = [0, 0]
-    m.top.findNode("box").translation = [0, 0]
-    m.top.findNode("box").opacity = 1.0
-    m.top.findNode("tudo").opacity = 1.0
+    ' A prévia permanece fixa durante a navegação.
+    ' A troca de item atualiza apenas os dados e a arte, sem reiniciar animações.
 
     loadInfo()
 end sub
