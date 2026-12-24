@@ -67,16 +67,20 @@ sub onItem()
 end sub
 
 sub onFoto()
-    if m.foto.uri <> m.pendingFotoUrl then return
-    status = m.foto.loadStatus
+    if m.fotoNext.uri <> m.pendingFotoUrl then return
+    status = m.fotoNext.loadStatus
     if status = "ready"
-        m.foto.loadingBitmapUri = ""
-        m.foto.opacity = 0
-        m.top.findNode("revela").control = "stop"
-        m.top.findNode("revela").control = "start"
+        ' Só troca o backdrop depois que a nova imagem terminou de carregar.
+        oldFoto = m.foto
+        newFoto = m.fotoNext
+        newFoto.opacity = 1
+        oldFoto.opacity = 0
+        m.foto = newFoto
+        m.fotoNext = oldFoto
+        m.fotoNext.unobserveField("loadStatus")
+        m.fotoNext.observeField("loadStatus", "onFoto")
         m.fotoReady = true
     else if status = "failed"
-        m.foto.loadingBitmapUri = ""
         m.fotoReady = true
     end if
 end sub
