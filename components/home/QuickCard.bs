@@ -31,9 +31,9 @@ sub onItem()
 end sub
 
 sub onFoto()
-    ' sem imagem de fundo: usa a miniatura do item
-    if m.foto.loadStatus = "failed" and m.foto.uri <> m.top.item.widePosterUrl
-        m.foto.uri = m.top.item.widePosterUrl
+    ' Não substituir o backdrop por uma miniatura de qualidade inferior.
+    if m.foto.loadStatus = "ready"
+        m.foto.opacity = 1
     end if
 end sub
 
