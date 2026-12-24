@@ -38,7 +38,6 @@ sub onFoto()
 end sub
 
 sub paint()
-    ' botão marcado ganha contorno branco (sem escala, não borra)
     play = "0xE50914FF"
     seta = "0x333333FF"
     if m.sel = 2
