@@ -55,8 +55,5 @@
             <FloatFieldInterpolator id="someTudo" key="[0,1]" keyValue="[1,1]" fieldToInterp="tudo.opacity" />
             <FloatFieldInterpolator id="some" key="[0,1]" keyValue="[0.4,1]" fieldToInterp="box.opacity" />
         </Animation>
-        <Animation id="revela" duration="0.35" easeFunction="outQuad">
-            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" />
-        </Animation>
-    </children>
+     </children>
 </component>
