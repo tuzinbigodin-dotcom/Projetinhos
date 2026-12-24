@@ -96,6 +96,7 @@ sub onPreviewExitComplete()
         m.transitionBusy = false
         m.transitionStage = ""
         m.top.findNode("tudo").translation = [0, 0]
+        m.top.findNode("tudo").scale = [1, 1]
         m.top.findNode("tudo").opacity = 1
         return
     end if
