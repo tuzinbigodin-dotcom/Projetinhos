@@ -1479,6 +1479,8 @@ sub showAt(at as dynamic)
         end if
     end if
     m.preview.motionDirection = direction
+    ' Notify Preview first: it snapshots the old visual tree before row labels/posters change.
+    m.preview.item = item
     m.shown = [
         at[0]
         at[1]
