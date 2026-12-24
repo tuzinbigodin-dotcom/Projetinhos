@@ -47,7 +47,7 @@
                 <Poster uri="pkg:/images/poster-frame.png" translation="[2031,762]" width="300" height="460" />
             </Group>
         </Group>
-        <Animation id="abrir" duration="0.22" easeFunction="outCubic">
+        <Animation id="abrir" duration="0.32" easeFunction="outCubic">
             <Vector2DFieldInterpolator id="deslizaTudo" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="tudo.translation" />
             <Vector2DFieldInterpolator id="deslizaFaixa" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="faixa.translation" />
             <Vector2DFieldInterpolator id="deslizaBox" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="box.translation" />
