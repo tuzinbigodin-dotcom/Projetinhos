@@ -8,27 +8,23 @@ sub init()
     m.foto = m.top.findNode("foto")
     m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
-    m.espera = m.top.findNode("espera")
-    m.espera.observeField("fire", "loadInfo")
     m.foto.observeField("loadStatus", "onFoto")
+    m.fotoReady = false
+    m.logoReady = false
     m.cache = {}
 end sub
 
 sub onItem()
     item = m.top.item
-    mini = item.widePosterUrl
-    if not isValidAndNotEmpty(mini)
-        mini = item.thumbnailURL
-    end if
-    m.top.findNode("mini").uri = mini
-    ' fundo grande, logo e sinopse só quando o controle para: não trava ao passar rápido
+    ' A prévia usa somente o backdrop e o logo oficiais; nunca mostra thumbnail provisória.
+    m.top.findNode("box").visible = false
     m.revela = m.top.findNode("revela")
     m.revela.control = "stop"
+    m.fotoReady = false
+    m.logoReady = false
     m.foto.opacity = 0
     m.foto.uri = ""
     m.logo.uri = ""
-    m.top.findNode("nome").text = item.name
-    m.top.findNode("nome").visible = true
     showInfo(m.cache[item.id])
     dir = m.top.dir
     ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
@@ -72,12 +68,24 @@ sub onItem()
         1.0
     ]
     m.top.findNode("abrir").control = "start"
-    m.espera.control = "stop"
-    m.espera.control = "start"
+    ' Buscar os dados imediatamente ao focar, sem timer artificial.
+    loadInfo()
 end sub
 
 sub onFoto()
-    if m.foto.loadStatus = "ready"
+    m.fotoReady = m.foto.loadStatus = "ready"
+    tryReveal()
+end sub
+
+sub onLogo()
+    m.logoReady = m.logo.loadStatus = "ready"
+    tryReveal()
+end sub
+
+sub tryReveal()
+    ' Não mostrar o card enquanto o backdrop e o logo oficiais não estiverem prontos.
+    if m.fotoReady and m.logoReady
+        m.top.findNode("box").visible = true
         m.revela.control = "start"
     end if
 end sub
@@ -88,10 +96,6 @@ function imageId(item as object) as string
     end if
     return item.id
 end function
-
-sub onLogo()
-    m.top.findNode("nome").visible = m.logo.loadStatus <> "ready"
-end sub
 
 sub loadInfo()
     item = m.top.item

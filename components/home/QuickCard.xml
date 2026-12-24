@@ -8,13 +8,8 @@
         <Rectangle width="1920" height="1080" color="0x000000D0" />
         <Group id="box" translation="[410,50]" scaleRotateCenter="[550,490]">
             <Rectangle width="1100" height="980" color="0x181818FF" />
-            <Poster id="mini" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster id="foto" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster uri="pkg:/images/fade.png" translation="[0,260]" width="1100" height="360" />
-            <Label id="nome" translation="[50,540]" width="1000">
-                <Font role="font" uri="pkg:/fonts/bebas.ttf" size="96" />
-            </Label>
-            <Poster id="anelPlay" uri="pkg:/images/ring.9.png" translation="[43,658]" width="334" height="98" visible="false" />
             <Group id="g0" scaleRotateCenter="[200,707]">
                 <Poster id="focoPlay" uri="pkg:/images/round.9.png" translation="[50,665]" width="320" height="84" />
                 <Label text="     ASSISTIR" translation="[50,665]" width="320" height="84" horizAlign="center" vertAlign="center">
@@ -22,7 +17,6 @@
                 </Label>
                 <Poster uri="pkg:/images/tri.png" translation="[82,692]" width="30" height="30" />
             </Group>
-            <Poster id="anelSeta" uri="pkg:/images/ring.9.png" translation="[388,658]" width="98" height="98" visible="false" />
             <Group id="g1" scaleRotateCenter="[437,707]">
                 <Poster id="focoSeta" uri="pkg:/images/round.9.png" translation="[395,665]" width="84" height="84" />
                 <Label text="&gt;" translation="[395,665]" width="84" height="84" horizAlign="center" vertAlign="center">

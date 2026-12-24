@@ -12,25 +12,17 @@ end sub
 
 sub onItem()
     item = m.top.item
-    mini = item.widePosterUrl
-    if not isValidAndNotEmpty(mini)
-        mini = item.thumbnailURL
-    end if
-    if not isValidAndNotEmpty(mini)
-        mini = item.posterURL
-    end if
-    m.top.findNode("mini").uri = mini
     id = item.id
     if isValid(item.json) and isValid(item.json.SeriesId)
         id = item.json.SeriesId
     end if
     m.foto = m.top.findNode("foto")
+    m.foto.opacity = 0
     m.foto.observeField("loadStatus", "onFoto")
     m.foto.uri = ImageURL(id, "Backdrop", {
         maxWidth: 1280,
         maxHeight: 720
     })
-    m.top.findNode("nome").text = item.name
     m.task = CreateObject("roSGNode", "OverviewTask")
     m.task.itemId = item.id
     m.task.observeField("info", "onInfo")
@@ -39,21 +31,18 @@ sub onItem()
 end sub
 
 sub onFoto()
-    ' sem imagem de fundo: usa a miniatura do item
-    if m.foto.loadStatus = "failed" and m.foto.uri <> m.top.item.widePosterUrl
-        m.foto.uri = m.top.item.widePosterUrl
+    ' Não substituir o backdrop por uma miniatura de qualidade inferior.
+    if m.foto.loadStatus = "ready"
+        m.foto.opacity = 1
     end if
 end sub
 
 sub paint()
-    ' botão marcado ganha contorno branco (sem escala, não borra)
     play = "0xE50914FF"
     seta = "0x333333FF"
     if m.sel = 2
         seta = "0x808080FF"
     end if
-    m.top.findNode("anelPlay").visible = m.sel = 1
-    m.top.findNode("anelSeta").visible = m.sel = 2
     m.top.findNode("focoPlay").blendColor = play
     m.top.findNode("focoSeta").blendColor = seta
     ' foto marcada: a sinopse acende
