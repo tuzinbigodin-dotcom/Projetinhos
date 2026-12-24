@@ -1445,7 +1445,6 @@ sub showAt(at as dynamic)
     end if
     if not isValid(m.preview)
         m.preview = CreateObject("roSGNode", "Preview")
-        m.prefetchers = []
         m.preview.translation = [
             0
             170
