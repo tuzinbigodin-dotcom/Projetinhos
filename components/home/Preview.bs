@@ -19,15 +19,11 @@ end sub
 
 sub onItem()
     item = m.top.item
-    ' A prévia usa somente o backdrop e o logo oficiais; nunca mostra thumbnail provisória.
-    m.top.findNode("box").visible = false
-    m.revela = m.top.findNode("revela")
-    m.revela.control = "stop"
+    ' Mantém a última imagem na tela enquanto as imagens do novo título carregam.
+    m.top.findNode("box").visible = true
     m.fotoReady = false
     m.logoReady = false
-    m.foto.opacity = 0
-    m.foto.uri = ""
-    m.logo.uri = ""
+    m.pendingItemId = item.id
     showInfo(m.cache[item.id])
     dir = m.top.dir
     ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
