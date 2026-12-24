@@ -44,19 +44,44 @@ sub onFoto()
     if m.fotoNext.uri <> m.pendingFotoUrl then return
     status = m.fotoNext.loadStatus
     if status = "ready"
-        ' Só troca o backdrop depois que a nova imagem terminou de carregar.
-        oldFoto = m.foto
+        ' If navigation outruns the previous fade, finish that swap before starting
+        ' the next one. The visible backdrop is never moved or blanked.
+        if m.fadeBusy
+            m.fade.control = "STOP"
+            finishFotoFade()
+        end if
+
         newFoto = m.fotoNext
         newFoto.unobserveField("loadStatus")
-        newFoto.opacity = 1
-        oldFoto.opacity = 0
-        m.foto = newFoto
-        m.fotoNext = oldFoto
-        m.fotoNext.observeField("loadStatus", "onFoto")
+        newFoto.opacity = 0
+        m.fadeTarget = newFoto
+        m.fadeInterpolator.fieldToInterp = newFoto.id + ".opacity"
+        m.fadeInterpolator.keyValue = [0, 1]
+        m.fadeBusy = true
+        m.fade.control = "START"
         m.fotoReady = true
     else if status = "failed"
         m.fotoReady = true
     end if
+end sub
+
+sub onFadeComplete()
+    if m.fadeBusy and m.fade.state = "stopped"
+        finishFotoFade()
+    end if
+end sub
+
+sub finishFotoFade()
+    if not m.fadeBusy or not isValid(m.fadeTarget) then return
+    oldFoto = m.foto
+    newFoto = m.fadeTarget
+    newFoto.opacity = 1
+    oldFoto.opacity = 0
+    m.foto = newFoto
+    m.fotoNext = oldFoto
+    m.fadeTarget = invalid
+    m.fadeBusy = false
+    m.fotoNext.observeField("loadStatus", "onFoto")
 end sub
 
 sub onLogo()
