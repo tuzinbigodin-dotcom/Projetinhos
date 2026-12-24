@@ -73,30 +73,19 @@ sub onItem()
 end sub
 
 sub onFoto()
-    if m.foto.loadStatus = "failed"
-        ' Sem backdrop disponível: tenta a arte horizontal oficial do item.
-        fallback = m.top.item.widePosterUrl
-        if not isValidAndNotEmpty(fallback)
-            fallback = m.top.item.posterURL
-        end if
-        if isValidAndNotEmpty(fallback) and m.foto.uri <> fallback
-            m.foto.uri = fallback
-            return
-        end if
-    end if
-    m.fotoReady = m.foto.loadStatus = "ready" or m.foto.loadStatus = "failed"
+    m.fotoReady = m.foto.loadStatus = "ready"
     tryReveal()
 end sub
 
 sub onLogo()
-    status = m.logo.loadStatus
-    m.logoReady = status = "ready" or status = "failed"
+    m.logoReady = m.logo.loadStatus = "ready"
     tryReveal()
 end sub
 
 sub tryReveal()
-    ' O card só revela depois que o backdrop final e o logo terminaram de carregar.
+    ' Não mostrar o card enquanto o backdrop e o logo oficiais não estiverem prontos.
     if m.fotoReady and m.logoReady
+        m.top.findNode("box").visible = true
         m.revela.control = "start"
     end if
 end sub
