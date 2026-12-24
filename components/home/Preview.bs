@@ -111,10 +111,13 @@ sub loadInfo()
         maxWidth: 960,
         maxHeight: 540
     })
-    logoUrl = ItemImageURL(item.json, "Logo", {
-        maxWidth: 400,
-        maxHeight: 160
-    })
+    logoUrl = ""
+    if isValid(item.json)
+        logoUrl = ItemImageURL(item.json, "Logo", {
+            maxWidth: 400,
+            maxHeight: 160
+        })
+    end if
     sameFoto = fotoUrl = m.foto.uri
     sameLogo = logoUrl = m.logo.uri
     m.pendingFotoUrl = fotoUrl
