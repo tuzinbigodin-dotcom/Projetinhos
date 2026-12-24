@@ -111,22 +111,24 @@ sub loadInfo()
         maxWidth: 400,
         maxHeight: 160
     })
-    sameFoto = fotoUrl = m.preloadFoto.uri
-    sameLogo = logoUrl = m.preloadLogo.uri
+    sameFoto = fotoUrl = m.foto.uri
+    sameLogo = logoUrl = m.logo.uri
     m.pendingFotoUrl = fotoUrl
     m.pendingLogoUrl = logoUrl
-    m.preloadFoto.uri = fotoUrl
-    m.preloadLogo.uri = logoUrl
 
-    ' Se a imagem já está no cache, usa imediatamente; caso contrário aguarda o preloader.
-    if sameFoto and m.preloadFoto.loadStatus = "ready"
-        onFoto()
+    ' O Poster nativo desenha a imagem anterior via loadingBitmapUri até a nova ficar pronta.
+    if not sameFoto and fotoUrl <> ""
+        m.foto.loadingBitmapUri = m.foto.uri
+        m.foto.uri = fotoUrl
+    else if sameFoto and m.foto.loadStatus = "ready"
+        m.fotoReady = true
     end if
-    if sameLogo and m.preloadLogo.loadStatus = "ready"
-        onLogo()
-    else if logoUrl = ""
+
+    if not sameLogo and logoUrl <> ""
+        m.logo.loadingBitmapUri = m.logo.uri
+        m.logo.uri = logoUrl
+    else if sameLogo and m.logo.loadStatus = "ready"
         m.logoReady = true
-        m.logo.visible = false
     end if
     if isValid(m.task)
         m.task.unobserveField("info")
