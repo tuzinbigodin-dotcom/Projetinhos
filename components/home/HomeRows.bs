@@ -1547,7 +1547,7 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
 end sub
 
 ' Baixa antecipadamente os backdrops dos próximos títulos para reduzir a espera ao navegar.
-sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer)
+sub prefetchPreviewImages(row as dynamic, start as integer, offset as integer, total as integer)
     if not isValid(m.prefetchers) or m.prefetchers.count() = 0
         m.prefetchers = []
         for i = 0 to 5
