@@ -1580,7 +1580,7 @@ sub prefetchPreviewImages(row as dynamic, start as integer)
             end if
         end if
 
-        poster = m.preview.prefetchers[i]
+        poster = m.prefetchers[i]
         if poster.uri <> uri
             poster.uri = uri
         end if
