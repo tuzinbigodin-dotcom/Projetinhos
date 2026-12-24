@@ -26,8 +26,8 @@
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
                 </Group>
-                <Poster id="preloadFoto" translation="[-3000,-3000]" width="1" height="1" opacity="0" />
-                <Poster id="preloadLogo" translation="[-3000,-3000]" width="1" height="1" opacity="0" />
+                <Poster id="preloadFoto" translation="[0,0]" width="1" height="1" opacity="0" />
+                <Poster id="preloadLogo" translation="[0,0]" width="1" height="1" opacity="0" />
                 <Label id="meta" translation="[111,534]" height="36" vertAlign="center" font="font:SmallBoldSystemFont" />
                 <Poster id="selo" uri="pkg:/images/round.9.png" blendColor="0x1E90C8FF" height="36" visible="false" />
                 <Label id="idade" height="36" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" />
