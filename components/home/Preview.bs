@@ -34,7 +34,7 @@ sub onItem()
     abrir.control = "stop"
 
     ' Reinicia a posição inicial para a animação da faixa funcionar em toda troca.
-    m.top.findNode("tudo").translation = [0, up * 60]
+    m.top.findNode("tudo").translation = [0, up * 90]
     m.top.findNode("faixa").translation = [dir[0] * 320, 0]
     m.top.findNode("box").translation = [dir[0] * 60, 0]
     m.top.findNode("box").opacity = (up = 0) ? 0.4 : 1.0
