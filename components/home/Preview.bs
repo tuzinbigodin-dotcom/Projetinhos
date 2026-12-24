@@ -10,17 +10,12 @@ sub init()
     m.fotoNext.observeField("loadStatus", "onFoto")
     m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
-    m.exitAnimation = m.top.findNode("previewExit")
-    m.enterAnimation = m.top.findNode("previewEnter")
-    m.exitMotion = m.top.findNode("previewExitMotion")
-    m.exitScale = m.top.findNode("previewExitScale")
-    m.exitOpacity = m.top.findNode("previewExitOpacity")
-    m.enterMotion = m.top.findNode("previewEnterMotion")
-    m.enterScale = m.top.findNode("previewEnterScale")
-    m.exitAnimation.observeField("state", "onPreviewExitComplete")
-    m.enterAnimation.observeField("state", "onPreviewEnterComplete")
+    m.transitionAnimation = m.top.findNode("previewTransition")
+    m.transitionAnimation.observeField("state", "onPreviewTransitionComplete")
+    m.viewport = m.top.findNode("viewport")
+    m.previewContent = m.top.findNode("tudo")
+    m.outgoingPreview = invalid
     m.transitionBusy = false
-    m.transitionStage = ""
     m.queuedItem = invalid
     m.currentItem = invalid
     m.pendingFotoUrl = ""
