@@ -66,29 +66,30 @@ sub onItem()
 end sub
 
 sub onFoto()
-    if m.preloadFoto.uri <> m.pendingFotoUrl then return
-    status = m.preloadFoto.loadStatus
+    if m.foto.uri <> m.pendingFotoUrl then return
+    status = m.foto.loadStatus
     if status = "ready"
-        m.foto.uri = m.pendingFotoUrl
+        m.foto.loadingBitmapUri = ""
         m.foto.opacity = 0
         m.top.findNode("revela").control = "stop"
         m.top.findNode("revela").control = "start"
         m.fotoReady = true
     else if status = "failed"
+        m.foto.loadingBitmapUri = ""
         m.fotoReady = true
     end if
 end sub
 
 sub onLogo()
-    if m.preloadLogo.uri <> m.pendingLogoUrl then return
-    status = m.preloadLogo.loadStatus
+    if m.logo.uri <> m.pendingLogoUrl then return
+    status = m.logo.loadStatus
     if status = "ready"
-        m.logo.uri = m.pendingLogoUrl
+        m.logo.loadingBitmapUri = ""
         m.logo.visible = true
         m.logoReady = true
     else if status = "failed"
+        m.logo.loadingBitmapUri = ""
         m.logoReady = true
-        m.logo.visible = false
     end if
 end sub
 
