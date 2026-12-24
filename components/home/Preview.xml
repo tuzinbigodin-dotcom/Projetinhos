@@ -55,5 +55,8 @@
             <FloatFieldInterpolator id="someTudo" key="[0,1]" keyValue="[1,1]" fieldToInterp="tudo.opacity" />
             <FloatFieldInterpolator id="some" key="[0,1]" keyValue="[0.4,1]" fieldToInterp="box.opacity" />
         </Animation>
+        <Animation id="trocaImagem" duration="0.28" easeFunction="outCubic">
+            <FloatFieldInterpolator id="fadeImagem" key="[0,1]" keyValue="[0,1]" fieldToInterp="fotoB.opacity" />
+        </Animation>
      </children>
 </component>
