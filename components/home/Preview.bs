@@ -9,7 +9,6 @@ sub init()
     m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
     m.foto.observeField("loadStatus", "onFoto")
-    m.logo.observeField("loadStatus", "onLogo")
     m.fotoReady = false
     m.logoReady = false
     m.cache = {}
