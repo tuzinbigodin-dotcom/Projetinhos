@@ -125,21 +125,33 @@ sub loadInfo()
     m.pendingLogoUrl = logoUrl
 
     ' Double buffering: a arte atual permanece visível enquanto o Poster inativo carrega.
-    if fotoUrl <> "" and not sameFoto
+    if fotoUrl = ""
+        ' Sem arte disponível: limpa a imagem anterior em vez de mostrar o título errado.
+        m.foto.uri = ""
+        m.fotoNext.uri = ""
+        m.foto.opacity = 0
+        m.fotoNext.opacity = 0
+        m.fotoReady = true
+    else if not sameFoto
         if m.fotoNext.uri <> fotoUrl
             m.fotoNext.opacity = 0
             m.fotoNext.uri = fotoUrl
         else if m.fotoNext.loadStatus = "ready"
             onFoto()
         end if
-    else if sameFoto
+    else
         m.fotoReady = true
     end if
 
-    if not sameLogo and logoUrl <> ""
+    if logoUrl = ""
+        m.logo.loadingBitmapUri = ""
+        m.logo.uri = ""
+        m.logo.visible = false
+        m.logoReady = true
+    else if not sameLogo
         m.logo.loadingBitmapUri = m.logo.uri
         m.logo.uri = logoUrl
-    else if sameLogo and m.logo.loadStatus = "ready"
+    else if m.logo.loadStatus = "ready"
         m.logoReady = true
     end if
     if isValid(m.task)
