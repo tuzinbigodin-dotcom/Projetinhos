@@ -109,14 +109,27 @@ end function
 sub loadInfo()
     item = m.top.item
     id = imageId(item)
-    m.preloadFoto.uri = ImageURL(id, "Backdrop", {
+    fotoUrl = ImageURL(id, "Backdrop", {
         maxWidth: 960,
         maxHeight: 540
     })
-    m.preloadLogo.uri = ImageURL(id, "Logo", {
+    logoUrl = ImageURL(id, "Logo", {
         maxWidth: 400,
         maxHeight: 160
     })
+    sameFoto = fotoUrl = m.preloadFoto.uri
+    sameLogo = logoUrl = m.preloadLogo.uri
+    m.preloadFoto.uri = fotoUrl
+    m.preloadLogo.uri = logoUrl
+    if sameFoto
+        status = m.preloadFoto.loadStatus
+        m.fotoReady = status = "ready" or status = "failed"
+    end if
+    if sameLogo
+        status = m.preloadLogo.loadStatus
+        m.logoReady = status = "ready" or status = "failed"
+    end if
+    tryReveal()
     if isValid(m.task)
         m.task.unobserveField("info")
         m.task.control = "STOP"
