@@ -72,7 +72,9 @@ sub onFoto()
     status = m.preloadFoto.loadStatus
     if status = "ready"
         m.foto.uri = m.pendingFotoUrl
-        m.foto.opacity = 1
+        m.foto.opacity = 0
+        m.top.findNode("revela").control = "stop"
+        m.top.findNode("revela").control = "start"
         m.fotoReady = true
     else if status = "failed"
         m.fotoReady = true
