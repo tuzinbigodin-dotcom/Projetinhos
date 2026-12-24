@@ -1558,7 +1558,7 @@ sub prefetchPreviewImages(row as dynamic, start as integer)
             poster.loadDisplayMode = "limitSize"
             poster.opacity = 0
             m.preview.appendChild(poster)
-            m.preview.prefetchers.push(poster)
+            m.prefetchers.push(poster)
         end for
     end if
 
