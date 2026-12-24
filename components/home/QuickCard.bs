@@ -12,14 +12,6 @@ end sub
 
 sub onItem()
     item = m.top.item
-    mini = item.widePosterUrl
-    if not isValidAndNotEmpty(mini)
-        mini = item.thumbnailURL
-    end if
-    if not isValidAndNotEmpty(mini)
-        mini = item.posterURL
-    end if
-    m.top.findNode("mini").uri = mini
     id = item.id
     if isValid(item.json) and isValid(item.json.SeriesId)
         id = item.json.SeriesId
