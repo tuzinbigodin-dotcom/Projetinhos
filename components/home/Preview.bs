@@ -16,13 +16,8 @@ end sub
 
 sub onItem()
     item = m.top.item
-    mini = item.widePosterUrl
-    if not isValidAndNotEmpty(mini)
-        mini = item.thumbnailURL
-    end if
-    ' Não exibir thumbnail provisória: somente o backdrop definitivo.
-    m.top.findNode("mini").uri = ""
-    m.top.findNode("mini").opacity = 0
+    ' A prévia usa somente o backdrop e o logo oficiais; nunca mostra thumbnail provisória.
+    m.top.findNode("box").visible = false
     m.revela = m.top.findNode("revela")
     m.revela.control = "stop"
     m.fotoReady = false
