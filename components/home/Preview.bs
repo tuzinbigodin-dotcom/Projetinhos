@@ -36,16 +36,74 @@ end sub
 sub onItem()
     item = m.top.item
     if m.transitionBusy
-        ' Coalesce rapid navigation: only the most recently focused item is kept.
+        ' During rapid navigation, keep only the latest focused item.
         m.queuedItem = item
         return
     end if
 
     if isValid(m.currentItem) and m.top.motionDirection <> 0
-        m.queuedItem = item
-        startPreviewExit()
+        startPreviewTransition(item)
     else
         applyPreviewItem(item)
+    end if
+end sub
+
+sub startPreviewTransition(item as object)
+    ' Snapshot the complete currently rendered preview. Its Posters, labels and
+    ' loaded image URIs remain on the outgoing clone while the live group updates.
+    m.outgoingPreview = m.previewContent.clone(true)
+    m.outgoingPreview.id = "tudoOutgoing"
+    m.outgoingPreview.translation = [0, 0]
+    m.outgoingPreview.scale = [1, 1]
+    m.outgoingPreview.opacity = 1
+    m.viewport.appendChild(m.outgoingPreview)
+
+    direction = m.top.motionDirection
+    if direction > 0
+        m.outgoingPreview.translation = [0, 0]
+        m.previewContent.translation = [0, 120]
+    else
+        m.outgoingPreview.translation = [0, 0]
+        m.previewContent.translation = [0, -120]
+    end if
+
+    m.previewContent.scale = [0.94, 0.94]
+    m.previewContent.opacity = 0.68
+    m.transitionBusy = true
+    applyPreviewItem(item)
+
+    ' Both visual layers are driven by the same Animation and move concurrently.
+    if direction > 0
+        m.top.findNode("previewOldMotion").keyValue = [[0, 0], [0, -120]]
+        m.top.findNode("previewNewMotion").keyValue = [[0, 120], [0, 0]]
+    else
+        m.top.findNode("previewOldMotion").keyValue = [[0, 0], [0, 120]]
+        m.top.findNode("previewNewMotion").keyValue = [[0, -120], [0, 0]]
+    end if
+    m.transitionAnimation.control = "STOP"
+    m.transitionAnimation.control = "START"
+end sub
+
+sub onPreviewTransitionComplete()
+    if m.transitionAnimation.state <> "stopped" or not m.transitionBusy then return
+
+    if isValid(m.outgoingPreview)
+        m.viewport.removeChild(m.outgoingPreview)
+        m.outgoingPreview = invalid
+    end if
+    m.previewContent.translation = [0, 0]
+    m.previewContent.scale = [1, 1]
+    m.previewContent.opacity = 1
+    m.transitionBusy = false
+
+    if isValid(m.queuedItem)
+        item = m.queuedItem
+        m.queuedItem = invalid
+        if m.top.motionDirection <> 0
+            startPreviewTransition(item)
+        else
+            applyPreviewItem(item)
+        end if
     end if
 end sub
 
