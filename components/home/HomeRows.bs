@@ -1419,8 +1419,14 @@ sub armPreview()
 end sub
 
 sub showAt(at as dynamic)
-    ' Não destrua a prévia durante os eventos intermediários de foco entre fileiras.
-    if not m.top.hasFocus() or not isValid(at) or at.count() <> 2 or not isValid(m.top.content)
+    ' Esconde sem destruir a prévia quando o foco sai da fileira.
+    ' Assim, o histórico da categoria anterior continua disponível para a animação.
+    if not m.top.hasFocus()
+        if isValid(m.preview) then m.preview.visible = false
+        return
+    end if
+    ' rowItemFocused pode ficar inválido por um instante durante a troca de fileira.
+    if not isValid(at) or at.count() <> 2 or not isValid(m.top.content)
         return
     end if
 
