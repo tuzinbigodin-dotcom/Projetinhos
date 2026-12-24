@@ -1474,7 +1474,6 @@ sub showAt(at as dynamic)
         at[0]
         at[1]
     ]
-    m.preview.dir = dir
     m.cols[row.title] = at[1]
     m.preview.findNode("titulo").text = row.title
     m.preview.findNode("faixa").visible = true
