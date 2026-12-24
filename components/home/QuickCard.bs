@@ -44,8 +44,6 @@ sub paint()
     if m.sel = 2
         seta = "0x808080FF"
     end if
-    m.top.findNode("anelPlay").visible = m.sel = 1
-    m.top.findNode("anelSeta").visible = m.sel = 2
     m.top.findNode("focoPlay").blendColor = play
     m.top.findNode("focoSeta").blendColor = seta
     ' foto marcada: a sinopse acende
