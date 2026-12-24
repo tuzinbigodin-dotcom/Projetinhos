@@ -251,6 +251,10 @@ sub setRowItemSize()
 
     restoreFavoriteFocusForRefresh()
 
+    ' Queue every available preview backdrop in the background. The loader keeps
+    ' only three requests active so the initial screen remains responsive.
+    queueAllPreviewBackdrops()
+
     ' If we have processed the expected number of content rows, stop the loading timer and run the complete function
     if m.expectedRowCount = m.processedRowCount
         m.loadingTimer.control = "stop"
