@@ -8,9 +8,9 @@ sub init()
     m.foto = m.top.findNode("foto")
     m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
-    m.espera = m.top.findNode("espera")
-    m.espera.observeField("fire", "loadInfo")
     m.foto.observeField("loadStatus", "onFoto")
+    m.fotoReady = false
+    m.logoReady = false
     m.cache = {}
 end sub
 
@@ -20,15 +20,16 @@ sub onItem()
     if not isValidAndNotEmpty(mini)
         mini = item.thumbnailURL
     end if
-    m.top.findNode("mini").uri = mini
-    ' fundo grande, logo e sinopse só quando o controle para: não trava ao passar rápido
+    ' Não exibir thumbnail provisória: somente o backdrop definitivo.
+    m.top.findNode("mini").uri = ""
+    m.top.findNode("mini").opacity = 0
     m.revela = m.top.findNode("revela")
     m.revela.control = "stop"
+    m.fotoReady = false
+    m.logoReady = false
     m.foto.opacity = 0
     m.foto.uri = ""
     m.logo.uri = ""
-    m.top.findNode("nome").text = item.name
-    m.top.findNode("nome").visible = true
     showInfo(m.cache[item.id])
     dir = m.top.dir
     ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
@@ -72,12 +73,35 @@ sub onItem()
         1.0
     ]
     m.top.findNode("abrir").control = "start"
-    m.espera.control = "stop"
-    m.espera.control = "start"
+    ' Buscar os dados imediatamente ao focar, sem timer artificial.
+    loadInfo()
 end sub
 
 sub onFoto()
-    if m.foto.loadStatus = "ready"
+    if m.foto.loadStatus = "failed"
+        ' Sem backdrop disponível: tenta a arte horizontal oficial do item.
+        fallback = m.top.item.widePosterUrl
+        if not isValidAndNotEmpty(fallback)
+            fallback = m.top.item.posterURL
+        end if
+        if isValidAndNotEmpty(fallback) and m.foto.uri <> fallback
+            m.foto.uri = fallback
+            return
+        end if
+    end if
+    m.fotoReady = m.foto.loadStatus = "ready" or m.foto.loadStatus = "failed"
+    tryReveal()
+end sub
+
+sub onLogo()
+    status = m.logo.loadStatus
+    m.logoReady = status = "ready" or status = "failed"
+    tryReveal()
+end sub
+
+sub tryReveal()
+    ' O card só revela depois que o backdrop final e o logo terminaram de carregar.
+    if m.fotoReady and m.logoReady
         m.revela.control = "start"
     end if
 end sub
@@ -88,10 +112,6 @@ function imageId(item as object) as string
     end if
     return item.id
 end function
-
-sub onLogo()
-    m.top.findNode("nome").visible = m.logo.loadStatus <> "ready"
-end sub
 
 sub loadInfo()
     item = m.top.item

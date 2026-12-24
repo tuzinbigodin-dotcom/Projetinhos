@@ -21,14 +21,11 @@
                 </Group>
                 <Group id="box">
                     <Rectangle translation="[111,56]" width="860" height="460" color="0x181818FF" />
-                    <Poster id="mini" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster id="mini" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster id="foto" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
-                    <Label id="nome" translation="[139,430]" width="800">
-                        <Font role="font" uri="pkg:/fonts/bebas.ttf" size="72" />
-                    </Label>
                 </Group>
                 <Label id="meta" translation="[111,534]" height="36" vertAlign="center" font="font:SmallBoldSystemFont" />
                 <Poster id="selo" uri="pkg:/images/round.9.png" blendColor="0x1E90C8FF" height="36" visible="false" />
@@ -61,6 +58,5 @@
         <Animation id="revela" duration="0.35" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" />
         </Animation>
-        <Timer id="espera" duration="0.18" />
     </children>
 </component>
