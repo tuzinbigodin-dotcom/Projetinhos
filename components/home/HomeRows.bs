@@ -1423,8 +1423,7 @@ sub armPreview()
 end sub
 
 sub showAt(at as dynamic)
-    ' Esconde sem destruir a prévia quando o foco sai da fileira.
-    ' Assim, o histórico da categoria anterior continua disponível para a animação.
+    ' Esconde a prévia apenas quando o foco realmente sai da lista de fileiras.
     if not m.top.hasFocus()
         if isValid(m.preview) then m.preview.visible = false
         return
