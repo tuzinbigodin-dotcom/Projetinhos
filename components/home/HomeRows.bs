@@ -1470,23 +1470,8 @@ sub showAt(at as dynamic)
     if isValid(m.shown) and isValid(m.preview.item) and m.shown[0] = at[0] and m.shown[1] = at[1] and m.preview.item.isSameNode(item)
         return
     end if
-    dir = [
-        0
-        0
-    ]
-    if isValid(m.shown)
-        if at[0] <> m.shown[0]
-            dir = [
-                0
-                (at[0] > m.shown[0]) ? 1 : -1
-            ]
-        else
-            dir = [
-                (at[1] = (m.shown[1] + 1) mod row.getChildCount()) ? 1 : -1
-                0
-            ]
-        end if
-    end if
+    ' Do not animate the preview container when changing rows or titles.
+    ' Only its content changes; the page and current backdrop stay in place.
     m.shown = [
         at[0]
         at[1]
