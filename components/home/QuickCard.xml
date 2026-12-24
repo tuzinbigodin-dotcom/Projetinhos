@@ -11,7 +11,6 @@
             <Poster id="mini" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster id="foto" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster uri="pkg:/images/fade.png" translation="[0,260]" width="1100" height="360" />
-            <Poster id="anelPlay" uri="pkg:/images/ring.9.png" translation="[43,658]" width="334" height="98" visible="false" />
             <Group id="g0" scaleRotateCenter="[200,707]">
                 <Poster id="focoPlay" uri="pkg:/images/round.9.png" translation="[50,665]" width="320" height="84" />
                 <Label text="     ASSISTIR" translation="[50,665]" width="320" height="84" horizAlign="center" vertAlign="center">
