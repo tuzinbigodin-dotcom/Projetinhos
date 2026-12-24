@@ -1509,7 +1509,8 @@ function isMediaNode(item as dynamic) as boolean
     return kind = "movie" or kind = "series" or kind = "episode"
 end function
 
-sub fillPosters(prefix as string, total as integer, row as dynamic, start as integer)
+function getPosterURLs(row as dynamic, start as integer, total as integer) as object
+    urls = []
     count = 0
     if isValid(row) then count = row.getChildCount()
 
@@ -1530,19 +1531,11 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
                 end if
             end if
         end if
-        poster = m.preview.findNode(prefix + k.ToStr())
-        if uri <> ""
-            if poster.uri <> uri
-                ' Mantém a capa atual visível até a próxima terminar de carregar.
-                poster.loadingBitmapUri = poster.uri
-                poster.uri = uri
-            end if
-        else
-            poster.loadingBitmapUri = ""
-            poster.uri = ""
-        end if
+        urls.push(uri)
     end for
-end sub
+
+    return urls
+end function
 
 ' Build a deduplicated queue of all media backdrops without blocking the UI.
 sub queueAllPreviewBackdrops()
