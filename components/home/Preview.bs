@@ -94,6 +94,7 @@ sub onLogo()
         m.logoReady = true
     else if status = "failed"
         m.logo.loadingBitmapUri = ""
+        m.logo.visible = false
         m.logoReady = true
     end if
 end sub
