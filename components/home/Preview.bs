@@ -113,6 +113,7 @@ end sub
 sub onPreviewEnterComplete()
     if m.transitionStage <> "enter" or m.enterAnimation.state <> "stopped" then return
     m.top.findNode("tudo").translation = [0, 0]
+    m.top.findNode("tudo").scale = [1, 1]
     m.top.findNode("tudo").opacity = 1
     m.transitionBusy = false
     m.transitionStage = ""
