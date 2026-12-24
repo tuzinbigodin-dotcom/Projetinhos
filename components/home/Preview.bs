@@ -96,8 +96,8 @@ sub onPreviewExitComplete()
     end if
 
     m.queuedItem = invalid
-    m.top.findNode("tudo").translation = [0, 42 * (0 - m.top.motionDirection)]
-    m.top.findNode("tudo").opacity = 0.82
+    m.top.findNode("tudo").translation = [0, 42 * m.top.motionDirection]
+    m.top.findNode("tudo").opacity = 1
     applyPreviewItem(item)
     m.transitionStage = "enter"
     m.enterAnimation.control = "START"
