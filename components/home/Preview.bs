@@ -109,11 +109,11 @@ end function
 sub loadInfo()
     item = m.top.item
     id = imageId(item)
-    m.foto.uri = ImageURL(id, "Backdrop", {
+    m.preloadFoto.uri = ImageURL(id, "Backdrop", {
         maxWidth: 960,
         maxHeight: 540
     })
-    m.logo.uri = ImageURL(id, "Logo", {
+    m.preloadLogo.uri = ImageURL(id, "Logo", {
         maxWidth: 400,
         maxHeight: 160
     })
