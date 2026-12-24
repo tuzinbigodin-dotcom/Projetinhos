@@ -21,7 +21,7 @@
                 </Group>
                 <Group id="box">
                     <Rectangle translation="[111,56]" width="860" height="460" color="0x181818FF" />
-                    <Poster id="mini" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
+                    <Poster id="mini" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster id="foto" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
