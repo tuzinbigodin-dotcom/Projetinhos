@@ -17,12 +17,12 @@ sub onItem()
         id = item.json.SeriesId
     end if
     m.foto = m.top.findNode("foto")
+    m.foto.opacity = 0
     m.foto.observeField("loadStatus", "onFoto")
     m.foto.uri = ImageURL(id, "Backdrop", {
         maxWidth: 1280,
         maxHeight: 720
     })
-    m.top.findNode("nome").text = item.name
     m.task = CreateObject("roSGNode", "OverviewTask")
     m.task.itemId = item.id
     m.task.observeField("info", "onInfo")
