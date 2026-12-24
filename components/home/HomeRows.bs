@@ -1524,10 +1524,13 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
                 if isValid(item.json) and isValid(item.json.SeriesId)
                     id = item.json.SeriesId
                 end if
-                uri = ImageURL(id, "Primary", {
+                uri = ItemImageURL(item.json, "Primary", {
                     maxWidth: 400,
                     maxHeight: 600
                 })
+                if uri = "" and isValidAndNotEmpty(item.posterURL)
+                    uri = item.posterURL
+                end if
             end if
         end if
         poster = m.preview.findNode(prefix + k.ToStr())
