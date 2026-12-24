@@ -58,6 +58,5 @@
         <Animation id="revela" duration="0.35" easeFunction="outQuad">
             <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" />
         </Animation>
-        <Timer id="espera" duration="0.18" />
     </children>
 </component>
