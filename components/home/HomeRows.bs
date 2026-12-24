@@ -1522,14 +1522,12 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
             index = (start + k) mod count
             item = row.getChild(index)
             if isMediaNode(item)
-                id = item.id
-                if isValid(item.json) and isValid(item.json.SeriesId)
-                    id = item.json.SeriesId
+                if isValid(item.json)
+                    uri = ItemImageURL(item.json, "Primary", {
+                        maxWidth: 400,
+                        maxHeight: 600
+                    })
                 end if
-                uri = ItemImageURL(item.json, "Primary", {
-                    maxWidth: 400,
-                    maxHeight: 600
-                })
                 if uri = "" and isValidAndNotEmpty(item.posterURL)
                     uri = item.posterURL
                 end if
