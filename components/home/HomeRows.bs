@@ -1527,6 +1527,16 @@ sub fillPosters(prefix as string, total as integer, row as dynamic, start as int
                 })
             end if
         end if
-        m.preview.findNode(prefix + k.ToStr()).uri = uri
+        poster = m.preview.findNode(prefix + k.ToStr())
+        if uri <> ""
+            if poster.uri <> uri
+                ' Mantém a capa atual visível até a próxima terminar de carregar.
+                poster.loadingBitmapUri = poster.uri
+                poster.uri = uri
+            end if
+        else
+            poster.loadingBitmapUri = ""
+            poster.uri = ""
+        end if
     end for
 end sub
