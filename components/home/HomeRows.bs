@@ -1498,7 +1498,10 @@ sub showAt(at as dynamic)
     m.preview.findNode("proximo").text = title
     fillPosters("n", 7, nextRow, start)
     m.preview.item = item
-    prefetchPreviewImages(row, at[1] + 1)
+
+    ' Pré-carrega os backdrops da fileira atual e também da fileira logo abaixo.
+    prefetchPreviewImages(row, at[1] + 1, 0)
+    prefetchPreviewImages(nextRow, start, 3)
 end sub
 
 function isMediaNode(item as dynamic) as boolean
