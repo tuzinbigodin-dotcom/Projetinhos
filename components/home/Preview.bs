@@ -19,55 +19,51 @@ end sub
 
 sub onItem()
     item = m.top.item
-    ' Mantém a última imagem na tela enquanto as imagens do novo título carregam.
+    ' Não manter a arte do título anterior: usa o fundo neutro do card durante a troca.
     m.top.findNode("box").visible = true
     m.fotoReady = false
     m.logoReady = false
     m.pendingItemId = item.id
+    m.foto.uri = ""
+    m.foto.opacity = 0
+    m.logo.uri = ""
+    m.logo.visible = false
     showInfo(m.cache[item.id])
+
     dir = m.top.dir
-    ' de lado: as capas deslizam; para cima/baixo: a tela inteira rola
     up = dir[1]
+    abrir = m.top.findNode("abrir")
+    abrir.control = "stop"
+
+    ' Reinicia a posição inicial para a animação da faixa funcionar em toda troca.
+    m.top.findNode("tudo").translation = [0, up * 60]
+    m.top.findNode("faixa").translation = [dir[0] * 320, 0]
+    m.top.findNode("box").translation = [dir[0] * 60, 0]
+    m.top.findNode("box").opacity = (up = 0) ? 0.4 : 1.0
+    m.top.findNode("tudo").opacity = (up = 0) ? 1.0 : 0.35
+
     m.top.findNode("deslizaTudo").keyValue = [
-        [
-            0
-            up * 60
-        ]
-        [
-            0
-            0
-        ]
+        [0, up * 60]
+        [0, 0]
     ]
     m.top.findNode("deslizaFaixa").keyValue = [
-        [
-            dir[0] * 320
-            0
-        ]
-        [
-            0
-            0
-        ]
+        [dir[0] * 320, 0]
+        [0, 0]
     ]
     m.top.findNode("deslizaBox").keyValue = [
-        [
-            dir[0] * 60
-            0
-        ]
-        [
-            0
-            0
-        ]
+        [dir[0] * 60, 0]
+        [0, 0]
     ]
     m.top.findNode("some").keyValue = [
         (up = 0) ? 0.4 : 1.0
         1.0
     ]
     m.top.findNode("someTudo").keyValue = [
-        (up = 0) ? 1.0 : 0.35,
+        (up = 0) ? 1.0 : 0.35
         1.0
     ]
-    m.top.findNode("abrir").control = "start"
-    ' Buscar dados e preparar as novas imagens sem apagar as que já estão na tela.
+    abrir.control = "start"
+
     loadInfo()
 end sub
 
