@@ -5,9 +5,10 @@ import "pkg:/source/utils/metaText.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
-    m.foto = m.top.findNode("foto")
+    m.foto = m.top.findNode("fotoA")
+    m.fotoNext = m.top.findNode("fotoB")
+    m.fotoNext.observeField("loadStatus", "onFoto")
     m.logo = m.top.findNode("logo")
-    m.foto.observeField("loadStatus", "onFoto")
     m.logo.observeField("loadStatus", "onLogo")
     m.pendingFotoUrl = ""
     m.pendingLogoUrl = ""
