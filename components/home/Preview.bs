@@ -10,13 +10,13 @@ sub init()
     m.fotoNext.observeField("loadStatus", "onFoto")
     m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
-    m.transitionAnimation = m.top.findNode("previewTransition")
-    m.transitionAnimation.observeField("state", "onPreviewTransitionComplete")
     m.viewport = m.top.findNode("viewport")
     m.previewContent = m.top.findNode("tudo")
     m.outgoingPreview = invalid
+    m.transitionAnimation = invalid
     m.transitionBusy = false
-    m.queuedItem = invalid
+    m.queuedState = invalid
+    m.currentState = invalid
     m.currentItem = invalid
     m.pendingFotoUrl = ""
     m.pendingLogoUrl = ""
