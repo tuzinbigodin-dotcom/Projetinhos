@@ -8,7 +8,6 @@
         <Rectangle width="1920" height="1080" color="0x000000D0" />
         <Group id="box" translation="[410,50]" scaleRotateCenter="[550,490]">
             <Rectangle width="1100" height="980" color="0x181818FF" />
-            <Poster id="mini" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster id="foto" width="1100" height="619" loadDisplayMode="scaleToZoom" />
             <Poster uri="pkg:/images/fade.png" translation="[0,260]" width="1100" height="360" />
             <Group id="g0" scaleRotateCenter="[200,707]">
