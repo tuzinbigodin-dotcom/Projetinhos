@@ -7,10 +7,10 @@ import "pkg:/source/utils/misc.bs"
 sub init()
     m.foto = m.top.findNode("foto")
     m.logo = m.top.findNode("logo")
-    m.preloadFoto = m.top.findNode("preloadFoto")
-    m.preloadLogo = m.top.findNode("preloadLogo")
-    m.preloadFoto.observeField("loadStatus", "onFoto")
-    m.preloadLogo.observeField("loadStatus", "onLogo")
+    m.foto.observeField("loadStatus", "onFoto")
+    m.logo.observeField("loadStatus", "onLogo")
+    m.pendingFotoUrl = ""
+    m.pendingLogoUrl = ""
     m.fotoReady = false
     m.logoReady = false
     m.cache = {}
