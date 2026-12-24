@@ -1500,7 +1500,6 @@ sub showAt(at as dynamic)
     end if
     m.preview.findNode("proximo").text = title
     fillPosters("n", 7, nextRow, start)
-    m.preview.item = item
 
 end sub
 
