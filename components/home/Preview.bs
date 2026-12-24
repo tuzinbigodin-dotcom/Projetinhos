@@ -68,29 +68,26 @@ sub onItem()
 end sub
 
 sub onFoto()
+    if m.preloadFoto.uri <> m.pendingFotoUrl then return
     status = m.preloadFoto.loadStatus
-    m.fotoReady = status = "ready" or status = "failed"
-    tryReveal()
+    if status = "ready"
+        m.foto.uri = m.pendingFotoUrl
+        m.foto.opacity = 1
+        m.fotoReady = true
+    else if status = "failed"
+        m.fotoReady = true
+    end if
 end sub
 
 sub onLogo()
+    if m.preloadLogo.uri <> m.pendingLogoUrl then return
     status = m.preloadLogo.loadStatus
-    m.logoReady = status = "ready" or status = "failed"
-    tryReveal()
-end sub
-
-sub tryReveal()
-    if not m.fotoReady or not m.logoReady then return
-
-    ' O Poster de pré-carregamento já baixou os arquivos; trocar para a mesma URL
-    ' reaproveita o cache do SceneGraph sem deixar a prévia preta durante a espera.
-    if m.preloadFoto.loadStatus = "ready"
-        m.foto.uri = m.preloadFoto.uri
-    end if
-    if m.preloadLogo.loadStatus = "ready"
-        m.logo.uri = m.preloadLogo.uri
+    if status = "ready"
+        m.logo.uri = m.pendingLogoUrl
         m.logo.visible = true
-    else
+        m.logoReady = true
+    else if status = "failed"
+        m.logoReady = true
         m.logo.visible = false
     end if
 end sub
