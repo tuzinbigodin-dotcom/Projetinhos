@@ -1485,6 +1485,7 @@ sub showAt(at as dynamic)
     m.preview.findNode("titulo").text = row.title
     m.preview.findNode("faixa").visible = true
     fillPosters("p", 4, row, at[1] + 1)
+    prefetchPreviewImages(row, at[1] + 1)
     nextRow = m.top.content.getChild(at[0] + 1)
     title = ""
     start = 0
