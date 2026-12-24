@@ -29,39 +29,16 @@ sub onItem()
     m.foto.opacity = 1
     showInfo(m.cache[item.id])
 
-    dir = m.top.dir
-    up = dir[1]
+    ' A prévia não deve deslizar junto com cada título focado.
+    ' Isso fazia o backdrop antigo se mover antes de o novo terminar de carregar
+    ' e dava a impressão de que a tela inteira reiniciava ao descer de categoria.
     abrir = m.top.findNode("abrir")
     abrir.control = "stop"
-
-    ' Reinicia a posição inicial para a animação da faixa funcionar em toda troca.
-    m.top.findNode("tudo").translation = [0, up * 140]
-    m.top.findNode("faixa").translation = [dir[0] * 320, 0]
-    m.top.findNode("box").translation = [dir[0] * 60, 0]
-    m.top.findNode("box").opacity = (up = 0) ? 0.4 : 1.0
-    m.top.findNode("tudo").opacity = (up = 0) ? 1.0 : 0.35
-
-    m.top.findNode("deslizaTudo").keyValue = [
-        [0, up * 140]
-        [0, 0]
-    ]
-    m.top.findNode("deslizaFaixa").keyValue = [
-        [dir[0] * 320, 0]
-        [0, 0]
-    ]
-    m.top.findNode("deslizaBox").keyValue = [
-        [dir[0] * 60, 0]
-        [0, 0]
-    ]
-    m.top.findNode("some").keyValue = [
-        (up = 0) ? 0.4 : 1.0
-        1.0
-    ]
-    m.top.findNode("someTudo").keyValue = [
-        (up = 0) ? 1.0 : 0.35
-        1.0
-    ]
-    abrir.control = "start"
+    m.top.findNode("tudo").translation = [0, 0]
+    m.top.findNode("faixa").translation = [0, 0]
+    m.top.findNode("box").translation = [0, 0]
+    m.top.findNode("box").opacity = 1.0
+    m.top.findNode("tudo").opacity = 1.0
 
     loadInfo()
 end sub
