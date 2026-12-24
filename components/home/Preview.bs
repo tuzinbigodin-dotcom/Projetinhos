@@ -112,17 +112,21 @@ sub loadInfo()
     })
     sameFoto = fotoUrl = m.preloadFoto.uri
     sameLogo = logoUrl = m.preloadLogo.uri
+    m.pendingFotoUrl = fotoUrl
+    m.pendingLogoUrl = logoUrl
     m.preloadFoto.uri = fotoUrl
     m.preloadLogo.uri = logoUrl
-    if sameFoto
-        status = m.preloadFoto.loadStatus
-        m.fotoReady = status = "ready" or status = "failed"
+
+    ' Se a imagem já está no cache, usa imediatamente; caso contrário aguarda o preloader.
+    if sameFoto and m.preloadFoto.loadStatus = "ready"
+        onFoto()
     end if
-    if sameLogo
-        status = m.preloadLogo.loadStatus
-        m.logoReady = status = "ready" or status = "failed"
+    if sameLogo and m.preloadLogo.loadStatus = "ready"
+        onLogo()
+    else if logoUrl = ""
+        m.logoReady = true
+        m.logo.visible = false
     end if
-    tryReveal()
     if isValid(m.task)
         m.task.unobserveField("info")
         m.task.control = "STOP"
