@@ -2,6 +2,7 @@
 <component name="Preview" extends="Group">
     <interface>
         <field id="dir" type="vector2d" />
+        <field id="motionDirection" type="integer" />
         <field id="item" type="node" onChange="onItem" />
     </interface>
     <children>
