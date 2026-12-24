@@ -73,11 +73,11 @@ sub onFoto()
         ' Só troca o backdrop depois que a nova imagem terminou de carregar.
         oldFoto = m.foto
         newFoto = m.fotoNext
+        newFoto.unobserveField("loadStatus")
         newFoto.opacity = 1
         oldFoto.opacity = 0
         m.foto = newFoto
         m.fotoNext = oldFoto
-        m.fotoNext.unobserveField("loadStatus")
         m.fotoNext.observeField("loadStatus", "onFoto")
         m.fotoReady = true
     else if status = "failed"
