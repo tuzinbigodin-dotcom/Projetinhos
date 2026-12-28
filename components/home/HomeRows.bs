@@ -1142,8 +1142,10 @@ end sub
 sub itemSelected()
     if isIntroRunning() or isValid(m.intro) or isValid(m.card) then return
     m.favoriteFocusForRefresh = invalid
-    m.selectedRowItem = m.top.rowItemSelected
-    item = itemAt(m.top.rowItemSelected)
+    selectedAt = m.top.rowItemFocused
+    if not isValidAndNotEmpty(selectedAt) then selectedAt = m.top.rowItemSelected
+    m.selectedRowItem = selectedAt
+    item = itemAt(selectedAt)
     if not isValid(item) then return
     kind = ""
     if isValid(item.json) and isValid(item.json.Type) then kind = LCase(item.json.Type)
