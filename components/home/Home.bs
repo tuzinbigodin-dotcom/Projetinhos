@@ -31,6 +31,7 @@ sub init()
     m.libraryNavigation = m.top.findNode("libraryNavigation")
     m.libraryButtons = []
     m.libraryItems = []
+    applyLibraryNavigationLayout()
     m.buttons = m.top.findNode("buttons")
     m.toggleButtonsAnimation = m.top.findNode("toggleButtonsAnimation")
     m.buttonsFade = m.top.findNode("buttonsFade")
@@ -61,7 +62,46 @@ sub setButtonColors()
     m.settingsButton.focusBackground = "0xFFFFFFFF"
 end sub
 
+sub applyLibraryNavigationLayout()
+    x = readNavigationSetting("ui.home.libraryNavigationX", 300, 120, 600)
+    y = readNavigationSetting("ui.home.libraryNavigationY", 47, 0, 120)
+    m.libraryFontSize = readNavigationSetting("ui.home.libraryNavigationFontSize", 34, 24, 44)
+    m.libraryNavigation.translation = [x, y]
+    for each button in m.libraryButtons
+        resizeLibraryButton(button)
+    end for
+end sub
+
+function readNavigationSetting(key as string, defaultValue as integer, minValue as integer, maxValue as integer) as integer
+    value = chainLookupReturn(m.global.session, "user.settings." + key, defaultValue)
+    if isNumber(value)
+        value = CInt(value)
+    else if isValid(value)
+        value = CInt(Val(value.ToStr()))
+    else
+        value = defaultValue
+    end if
+    if value < minValue then value = minValue
+    if value > maxValue then value = maxValue
+    return value
+end function
+
+sub resizeLibraryButton(button as object)
+    button.fontSize = m.libraryFontSize
+    button.padding = CInt(m.libraryFontSize * 0.52)
+    button.height = CInt(m.libraryFontSize * 2.05)
+    if button.height < 58 then button.height = 58
+    if button.height > 92 then button.height = 92
+    buttonWidth = CInt(68 + Len(button.text) * m.libraryFontSize * 0.72)
+    minWidth = CInt(m.libraryFontSize * 5.1)
+    maxWidth = CInt(m.libraryFontSize * 6.1)
+    if buttonWidth < minWidth then buttonWidth = minWidth
+    if buttonWidth > maxWidth then buttonWidth = maxWidth
+    button.width = buttonWidth
+end sub
+
 sub setLibraries(libraries as object)
+    applyLibraryNavigationLayout()
     for i = m.libraryNavigation.getChildCount() - 1 to 0 step -1
         m.libraryNavigation.removeChildIndex(i)
     end for
@@ -77,13 +117,7 @@ sub setLibraries(libraries as object)
             button.id = "libraryNav" + index.ToStr()
             button.text = title
             button.iconSide = "right"
-            button.fontSize = 34
-            button.padding = 18
-            button.height = 70
-            buttonWidth = 88 + Len(title) * 20
-            if buttonWidth < 190 then buttonWidth = 190
-            if buttonWidth > 230 then buttonWidth = 230
-            button.width = buttonWidth
+            resizeLibraryButton(button)
             button.textColor = ColorPalette.WHITE
             button.background = "0xFFFFFF00"
             button.focusTextColor = ColorPalette.WHITE
@@ -125,6 +159,7 @@ sub loadLibraries()
 end sub
 
 sub OnScreenShown()
+    applyLibraryNavigationLayout()
     m.homeRows.rowLabelColor = chainLookupReturn(m.global.session, "user.settings.colorHomeRowHeaders", ColorPalette.WHITE)
 
     scene = m.top.getScene()
