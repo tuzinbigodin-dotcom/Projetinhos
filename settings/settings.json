@@ -829,6 +829,36 @@
         "description": "Customize the home screen sections",
         "children": [
           {
+            "title": "Library Tabs",
+            "description": "Position and size of the Animes, Filmes, and Séries tabs on the Home screen.",
+            "children": [
+              {
+                "title": "Horizontal Position",
+                "description": "Move the library tabs from left to right.",
+                "settingName": "ui.home.libraryNavigationX",
+                "type": "integer",
+                "min": "120",
+                "default": "300"
+              },
+              {
+                "title": "Vertical Position",
+                "description": "Move the library tabs up or down.",
+                "settingName": "ui.home.libraryNavigationY",
+                "type": "integer",
+                "min": "0",
+                "default": "47"
+              },
+              {
+                "title": "Font Size",
+                "description": "Change the size of the library tab labels.",
+                "settingName": "ui.home.libraryNavigationFontSize",
+                "type": "integer",
+                "min": "24",
+                "default": "34"
+              }
+            ]
+          },
+          {
             "title": "Use Web Client's Home Section Arrangement",
             "description": "Make the arrangement of the Roku home view sections match the web client's home screen. Jellyfin will need to be closed and reopened for change to take effect.",
             "settingName": "ui.home.useWebSectionArrangement",
