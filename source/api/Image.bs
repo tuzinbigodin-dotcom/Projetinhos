@@ -148,6 +148,15 @@ function PreviewBackdropURL(item as dynamic, params = {} as object) as string
     return url
 end function
 
+function PreviewPosterURL(data as object, params = {} as object) as string
+    if isValid(data.Type) and LCase(data.Type) = "episode"
+        url = InheritedItemImageURL(data, ImageType.PRIMARY, params)
+        if url = "" and isValidAndNotEmpty(data.SeriesId) then url = ImageURL(data.SeriesId, ImageType.PRIMARY, params)
+        return url
+    end if
+    return ItemImageURL(data, ImageType.PRIMARY, params)
+end function
+
 ' Returns an ImageData node for the item's own poster (Primary, then Logo, then Thumb),
 ' or invalid when the item has none of them.
 function PosterImage(item as object, params = {} as object) as dynamic
