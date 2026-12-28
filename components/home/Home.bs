@@ -1,7 +1,6 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/AnimationControl.bs"
-import "pkg:/source/enums/AnimationState.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -27,18 +26,11 @@ sub init()
     m.loadMetaDataTask.observeField("content", "onMetaDataLoaded")
 
     m.homeRows = m.top.findNode("homeRows")
-    if not m.global.hasField("introShown")
-        m.global.addFields({ introShown: true })
-        intro = m.top.createChild("Intro")
-        intro.id = "intro"
-        timer = m.top.createChild("Timer")
-        timer.duration = 2.7
-        m.intro = intro
-        timer.observeField("fire", "onStartIntroEnd")
-        timer.control = "start"
-    end if
     m.homeRows.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
+    m.libraryNavigation = m.top.findNode("libraryNavigation")
+    m.libraryButtons = []
+    m.libraryItems = []
     m.buttons = m.top.findNode("buttons")
     m.toggleButtonsAnimation = m.top.findNode("toggleButtonsAnimation")
     m.buttonsFade = m.top.findNode("buttonsFade")
@@ -69,11 +61,69 @@ sub setButtonColors()
     m.settingsButton.focusBackground = "0xFFFFFFFF"
 end sub
 
+sub setLibraries(libraries as object)
+    for i = m.libraryNavigation.getChildCount() - 1 to 0 step -1
+        m.libraryNavigation.removeChildIndex(i)
+    end for
+    m.libraryButtons = []
+    m.libraryItems = []
+    if not isValidAndNotEmpty(libraries) then return
+
+    index = 0
+    for each item in libraries
+        title = chainLookupReturn(item, "name", chainLookupReturn(item, "title", ""))
+        if isValidAndNotEmpty(title)
+            button = CreateObject("roSGNode", "TextButton")
+            button.id = "libraryNav" + index.ToStr()
+            button.text = title
+            button.iconSide = "right"
+            button.fontSize = 23
+            button.padding = 16
+            button.height = 54
+            buttonWidth = 112 + Len(title) * 14
+            if buttonWidth < 180 then buttonWidth = 180
+            if buttonWidth > 250 then buttonWidth = 250
+            button.width = buttonWidth
+            button.textColor = ColorPalette.WHITE
+            button.background = "0xFFFFFF00"
+            button.focusTextColor = ColorPalette.WHITE
+            button.focusBackground = "0xFFFFFF26"
+            m.libraryNavigation.appendChild(button)
+            button.findNode("buttonBackground").uri = "pkg:/images/round.9.png"
+            button.findNode("buttonIcon").visible = false
+            m.libraryButtons.push(button)
+            m.libraryItems.push(item)
+            index++
+        end if
+    end for
+end sub
+
+function focusedLibraryIndex() as integer
+    for i = 0 to m.libraryButtons.count() - 1
+        if m.libraryButtons[i].hasFocus() then return i
+    end for
+    return -1
+end function
+
+sub focusLibraryButton(index as integer)
+    if index < 0 or index >= m.libraryButtons.count() then return
+    clearLibraryButtonFocus()
+    button = m.libraryButtons[index]
+    button.focus = true
+    button.setFocus(true)
+    setLastFocus(button)
+end sub
+
+sub clearLibraryButtonFocus()
+    for each button in m.libraryButtons
+        button.focus = false
+    end for
+end sub
+
 sub loadLibraries()
     m.homeRows.callFunc("loadLibraries")
 end sub
 
-' JFScreen hook called when the screen is displayed by the screen manager
 sub OnScreenShown()
     m.homeRows.rowLabelColor = chainLookupReturn(m.global.session, "user.settings.colorHomeRowHeaders", ColorPalette.WHITE)
 
@@ -82,7 +132,6 @@ sub OnScreenShown()
     if isValid(overhang)
         overhang.visible = true
         overhang.title = ""
-        ' Users without a profile picture get the placeholder
         userImageTag = chainLookup(m.global.session, "user.PrimaryImageTag")
         if isValidAndNotEmpty(userImageTag)
             overhang.currentUserProfileImage = UserImageURL(m.global.session.user.id, { "tag": userImageTag })
@@ -112,7 +161,6 @@ sub OnScreenShown()
         end if
     end if
 
-    ' post the device profile the first time this screen is loaded
     if m.isFirstRun
         m.isFirstRun = false
         m.postTask.arrayData = getDeviceCapabilities()
@@ -122,7 +170,6 @@ sub OnScreenShown()
     end if
 end sub
 
-' JFScreen hook called when the screen is hidden by the screen manager
 sub OnScreenHidden()
     scene = m.top.getScene()
     overhang = scene.findNode("overhang")
@@ -133,8 +180,6 @@ sub OnScreenHidden()
     end if
 end sub
 
-' Triggered by m.postTask after completing a post.
-' Empty the task data when finished.
 sub postFinished()
     m.postTask.unobserveField("responseCode")
     m.postTask.callFunc("empty")
@@ -157,9 +202,8 @@ sub toggleButtonsVisibility(runInReverse = false as boolean)
     m.buttonsFade.reverse = runInReverse
     m.buttonsMove.reverse = runInReverse
 
-    if not isStringEqual(m.toggleButtonsAnimation.state, AnimationState.RUNNING)
-        m.toggleButtonsAnimation.control = AnimationControl.START
-    end if
+    m.toggleButtonsAnimation.control = AnimationControl.STOP
+    m.toggleButtonsAnimation.control = AnimationControl.START
 end sub
 
 sub onMyListLoaded()
@@ -168,7 +212,7 @@ sub onMyListLoaded()
 
     if not isValidAndNotEmpty(isInMyListData) then return
 
-    focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+    focusedItem = focusedHomeItem()
     if not isValid(focusedItem) then return
 
     dialogData = []
@@ -262,9 +306,46 @@ function audioMiniPlayerIsVisibleInScene()
     return audioMiniPlayer.callFunc("isVisible")
 end function
 
-' Special handling for key presses on the home screen.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if isValid(m.top.getScene().findNode("intro")) then return true
+
+    if m.libraryNavigation.isInFocusChain()
+        index = focusedLibraryIndex()
+
+        if isStringEqual(key, KeyCode.OK) and index >= 0
+            m.homeRows.callFunc("selectLibrary", m.libraryItems[index])
+            return true
+        end if
+
+        if isStringEqual(key, KeyCode.DOWN)
+            clearLibraryButtonFocus()
+            if m.buttons.opacity > 0 then toggleButtonsVisibility()
+            m.homeRows.setFocus(true)
+            setLastFocus(m.homeRows)
+            return true
+        end if
+
+        if isStringEqual(key, KeyCode.RIGHT)
+            if index < m.libraryButtons.count() - 1
+                focusLibraryButton(index + 1)
+            else
+                if m.buttons.opacity < 1 then toggleButtonsVisibility(true)
+                clearLibraryButtonFocus()
+                m.searchButton.focus = true
+                m.searchButton.setFocus(true)
+                setLastFocus(m.searchButton)
+            end if
+            return true
+        end if
+
+        if isStringEqual(key, KeyCode.LEFT) and index > 0
+            focusLibraryButton(index - 1)
+            return true
+        end if
+
+        return false
+    end if
 
     if m.buttons.isInFocusChain()
         if isStringEqual(key, KeyCode.REPLAY)
@@ -292,6 +373,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if isStringEqual(key, KeyCode.DOWN)
             m.searchButton.focus = false
             m.settingsButton.focus = false
+            if m.buttons.opacity > 0 then toggleButtonsVisibility()
             m.homeRows.setfocus(true)
             setLastFocus(m.homeRows)
             return true
@@ -323,6 +405,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
 
         if isStringEqual(key, KeyCode.LEFT)
+            if m.searchButton.hasFocus() and m.libraryButtons.count() > 0
+                m.searchButton.focus = false
+                focusLibraryButton(m.libraryButtons.count() - 1)
+                return true
+            end if
+
             if m.settingsButton.hasFocus()
                 m.searchButton.focus = true
                 m.settingsButton.focus = false
@@ -335,9 +423,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
 
-    ' If the user hit back and is not on the first item of the row,
-    ' assume they want to go to the first item of the row.
-    ' Otherwise, they are exiting the app.
     if isStringEqual(key, KeyCode.BACK)
         rowItemFocused = chainLookupReturn(m.homeRows, "rowItemFocused", [0, 0])
         if isNumber(rowItemFocused[1])
@@ -350,11 +435,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if isStringEqual(key, KeyCode.OPTIONS)
         if m.homeRows.hasFocus()
-            focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+            focusedItem = focusedHomeItem()
             if not isValidAndNotEmpty(focusedItem) then return false
             if chainLookupReturn(focusedItem, "json.FavoriteViewAll", false) then return true
 
-            ' Skip loading playlists and mylist data for radio stations
             if inArray([ItemType.RADIOSTATION], focusedItem.LookupCI("type"))
                 itemID = focusedItem.LookupCI("id")
                 if isStringEqual(itemID, "createstation")
@@ -368,7 +452,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 return true
             end if
 
-
             m.loadMetaDataTask.itemId = focusedItem.LookupCI("id")
             m.loadMetaDataTask.control = TaskControl.RUN
             return true
@@ -376,18 +459,29 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if isStringEqual(key, KeyCode.UP)
-        ' In case the user pressed up rapidly and the focused row wasn't able to update in time
         if m.buttons.opacity < 1
             toggleButtonsVisibility(true)
         end if
 
-        m.searchButton.focus = true
-        m.searchButton.setfocus(true)
-        setLastFocus(m.searchButton)
+        if m.libraryButtons.count() > 0
+            focusLibraryButton(0)
+        else
+            m.searchButton.focus = true
+            m.searchButton.setfocus(true)
+            setLastFocus(m.searchButton)
+        end if
         return true
     end if
 
     return false
+end function
+
+function focusedHomeItem() as dynamic
+    at = m.homeRows.rowItemFocused
+    if not isValid(at) or at.count() <> 2 or not isValid(m.homeRows.content) then return invalid
+    row = m.homeRows.content.getChild(at[0])
+    if not isValid(row) then return invalid
+    return row.getChild(at[1])
 end function
 
 sub onMetaDataLoaded()
@@ -395,13 +489,10 @@ sub onMetaDataLoaded()
 
     m.favoritesOptionText = chainLookupReturn(data, "json.UserData.IsFavorite", false) ? tr("Remove From Favorites") : tr("Add To Favorites")
 
-    focusedItem = m.homeRows.content.getChild(m.homeRows.rowItemFocused[0]).getChild(m.homeRows.rowItemFocused[1])
+    focusedItem = focusedHomeItem()
+    if not isValid(focusedItem) then return
 
     m.loadItemsTask1.itemId = focusedItem.LookupCI("id")
     m.loadItemsTask1.control = TaskControl.RUN
 end sub
 
-sub onStartIntroEnd()
-    m.top.removeChild(m.intro)
-    m.intro = invalid
-end sub
