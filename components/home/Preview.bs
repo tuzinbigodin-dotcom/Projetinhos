@@ -5,9 +5,11 @@ import "pkg:/source/utils/metaText.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
-    for each id in ["titulo", "proximo", "meta", "sinopse", "selo", "idade", "logo", "atual"]
+    for each id in ["titulo", "proximo", "meta", "sinopse", "selo", "idade", "logo"]
         m[id] = m.top.findNode(id)
     end for
+    m.tudo = m.top.findNode("tudo")
+    m.itemDetails = m.top.findNode("itemDetails")
     m.row = []
     for i = 0 to 3
         m.row.push(m.top.findNode("p" + i.ToStr()))
@@ -42,12 +44,21 @@ sub init()
     m.itemOutFade = m.top.findNode("itemOutFade")
     m.itemInMove = m.top.findNode("itemInMove")
     m.itemInFade = m.top.findNode("itemInFade")
+    m.rowTransitionOut = m.top.findNode("rowTransitionOut")
+    m.rowTransitionIn = m.top.findNode("rowTransitionIn")
+    m.rowOutMove = m.top.findNode("rowOutMove")
+    m.rowOutFade = m.top.findNode("rowOutFade")
+    m.rowInMove = m.top.findNode("rowInMove")
+    m.rowInFade = m.top.findNode("rowInFade")
     m.itemTransitionOut.observeField("state", "onItemTransitionOutComplete")
     m.itemTransitionIn.observeField("state", "onItemTransitionInComplete")
+    m.rowTransitionOut.observeField("state", "onRowTransitionOutComplete")
+    m.rowTransitionIn.observeField("state", "onRowTransitionInComplete")
     m.pendingFotoUrl = ""
     m.pendingLogoUrl = ""
     m.fadeBusy = false
     m.itemTransitionBusy = false
+    m.transitionType = ""
     m.transitionTarget = invalid
     m.queuedState = invalid
     m.currentState = invalid
@@ -63,12 +74,10 @@ sub setState(state as object)
 
     previous = m.currentState
     verticalChange = isValid(previous) and state.rowIndex <> previous.rowIndex
-    if verticalChange
-        ' RowList owns vertical movement. Keep the preview panel stationary.
-        m.faixa.translation = [0, 0]
-    end if
-
-    if state.animate = true and isValid(previous) and not verticalChange and state.colIndex <> previous.colIndex
+    if state.animate = true and isValid(previous) and verticalChange
+        direction = state.rowIndex > previous.rowIndex ? 1 : -1
+        startRowTransition(state, direction)
+    else if state.animate = true and isValid(previous) and state.colIndex <> previous.colIndex
         diff = state.colIndex - previous.colIndex
         direction = diff > 0 ? 1 : -1
         if state.count > 2 and Abs(diff) = state.count - 1 then direction = -direction
@@ -81,40 +90,85 @@ end sub
 sub startItemTransition(state as object, direction as integer)
     m.transitionTarget = state
     m.transitionDirection = direction
+    m.transitionType = "horizontal"
     m.itemTransitionBusy = true
-    m.atual.translation = [0, 0]
-    m.atual.opacity = 1
+    m.itemDetails.translation = [0, 0]
+    m.itemDetails.opacity = 1
 
     offset = direction > 0 ? -140 : 140
     m.itemOutMove.keyValue = [[0, 0], [offset, 0]]
     m.itemOutFade.keyValue = [1, 0.12]
-    m.itemTransitionOut.control = "stop"
     m.itemTransitionOut.control = "start"
+end sub
+
+sub startRowTransition(state as object, direction as integer)
+    m.transitionTarget = state
+    m.transitionDirection = direction
+    m.transitionType = "vertical"
+    m.itemTransitionBusy = true
+    m.tudo.translation = [0, 0]
+    m.tudo.opacity = 1
+
+    offset = direction > 0 ? -96 : 96
+    m.rowOutMove.keyValue = [[0, 0], [0, offset]]
+    m.rowOutFade.keyValue = [1, 0.18]
+    m.rowTransitionOut.control = "start"
 end sub
 
 sub onItemTransitionOutComplete()
     if not m.itemTransitionBusy or m.itemTransitionOut.state <> "stopped" then return
-    if not isValid(m.transitionTarget) then return
+    finishTransitionOut("horizontal")
+end sub
 
+sub onRowTransitionOutComplete()
+    if not m.itemTransitionBusy or m.rowTransitionOut.state <> "stopped" then return
+    finishTransitionOut("vertical")
+end sub
+
+sub finishTransitionOut(transitionType as string)
+    if m.transitionType <> transitionType or not isValid(m.transitionTarget) then return
     state = m.transitionTarget
     m.transitionTarget = invalid
     applyPreviewState(state, false)
 
-    offset = m.transitionDirection > 0 ? 140 : -140
-    m.atual.translation = [offset, 0]
-    m.atual.opacity = 0
-    m.itemInMove.keyValue = [[offset, 0], [0, 0]]
-    m.itemInFade.keyValue = [0, 1]
-    m.itemTransitionIn.control = "stop"
-    m.itemTransitionIn.control = "start"
+    if transitionType = "horizontal"
+        offset = m.transitionDirection > 0 ? 100 : -100
+        m.itemDetails.translation = [offset, 0]
+        m.itemDetails.opacity = 0
+        m.itemInMove.keyValue = [[offset, 0], [0, 0]]
+        m.itemInFade.keyValue = [0, 1]
+        m.itemTransitionIn.control = "start"
+    else
+        offset = m.transitionDirection > 0 ? 96 : -96
+        m.tudo.translation = [0, offset]
+        m.tudo.opacity = 0.18
+        m.rowInMove.keyValue = [[0, offset], [0, 0]]
+        m.rowInFade.keyValue = [0.18, 1]
+        m.rowTransitionIn.control = "start"
+    end if
 end sub
 
 sub onItemTransitionInComplete()
     if not m.itemTransitionBusy or m.itemTransitionIn.state <> "stopped" then return
+    finishTransitionIn("horizontal")
+end sub
 
-    m.atual.translation = [0, 0]
-    m.atual.opacity = 1
+sub onRowTransitionInComplete()
+    if not m.itemTransitionBusy or m.rowTransitionIn.state <> "stopped" then return
+    finishTransitionIn("vertical")
+end sub
+
+sub finishTransitionIn(transitionType as string)
+    if m.transitionType <> transitionType then return
+    if transitionType = "horizontal"
+        m.itemDetails.translation = [0, 0]
+        m.itemDetails.opacity = 1
+    else
+        m.tudo.translation = [0, 0]
+        m.tudo.opacity = 1
+    end if
     m.itemTransitionBusy = false
+    m.transitionType = ""
     if isValid(m.queuedState)
         state = m.queuedState
         m.queuedState = invalid
@@ -304,4 +358,3 @@ sub showInfo(d as dynamic)
     end if
     if isValid(d.Overview) then m.sinopse.text = d.Overview
 end sub
-
