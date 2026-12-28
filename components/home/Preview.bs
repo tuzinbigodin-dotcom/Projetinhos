@@ -31,6 +31,8 @@ sub init()
     m.foto = m.top.findNode("fotoA")
     m.fotoNext = m.top.findNode("fotoB")
     m.fotoNext.observeField("loadStatus", "onFoto")
+    m.logoNext = m.top.findNode("logoNext")
+    m.logoNext.observeField("loadStatus", "onLogoNext")
     m.logo.observeField("loadStatus", "onLogo")
     m.logo.visible = false
     m.fade = m.top.findNode("trocaImagem")
@@ -59,60 +61,135 @@ sub init()
     m.fadeBusy = false
     m.itemTransitionBusy = false
     m.transitionType = ""
+    m.pendingTransitionType = ""
+    m.preparingTransition = false
     m.transitionTarget = invalid
     m.queuedState = invalid
     m.currentState = invalid
+    m.preparedItemId = ""
+    m.preparedFotoUrl = ""
+    m.preparedLogoUrl = ""
+    m.preparedFotoReady = false
+    m.preparedLogoReady = false
+    m.preparedFotoFailed = false
+    m.preparedLogoFailed = false
     m.cache = {}
 end sub
 
 sub setState(state as object)
     if not isValid(state) or not isValid(state.item) then return
-    if m.itemTransitionBusy
+    if m.itemTransitionBusy and not m.preparingTransition
         m.queuedState = state
         return
     end if
 
     previous = m.currentState
+    if not isValid(previous) or state.animate <> true
+        if m.preparingTransition then cancelPreparedTransition()
+        applyPreviewState(state, false)
+        return
+    end if
+
     verticalChange = isValid(previous) and state.rowIndex <> previous.rowIndex
-    if state.animate = true and isValid(previous) and verticalChange
+    if verticalChange
         direction = state.rowIndex > previous.rowIndex ? 1 : -1
-        startRowTransition(state, direction)
-    else if state.animate = true and isValid(previous) and state.colIndex <> previous.colIndex
+        prepareTransition(state, direction, "vertical")
+    else if state.colIndex <> previous.colIndex
         diff = state.colIndex - previous.colIndex
         direction = diff > 0 ? 1 : -1
         if state.count > 2 and Abs(diff) = state.count - 1 then direction = -direction
-        startItemTransition(state, direction)
+        prepareTransition(state, direction, "horizontal")
     else
+        if m.preparingTransition then cancelPreparedTransition()
         applyPreviewState(state, false)
     end if
 end sub
 
-sub startItemTransition(state as object, direction as integer)
+sub prepareTransition(state as object, direction as integer, transitionType as string)
+    if m.fadeBusy
+        m.fade.control = "STOP"
+        finishFotoFade()
+    end if
+
     m.transitionTarget = state
     m.transitionDirection = direction
-    m.transitionType = "horizontal"
+    m.transitionType = transitionType + "Preparing"
+    m.pendingTransitionType = transitionType
+    m.preparingTransition = true
     m.itemTransitionBusy = true
-    m.itemDetails.translation = [0, 0]
-    m.itemDetails.opacity = 1
+    m.preparedItemId = state.item.id
+    m.preparedFotoUrl = PreviewBackdropURL(state.item, { maxWidth: 960, maxHeight: 540 })
+    m.preparedLogoUrl = ""
+    if isValid(state.item.json) then m.preparedLogoUrl = ItemImageURL(state.item.json, "Logo", { maxWidth: 400, maxHeight: 160 })
+    m.preparedFotoReady = m.preparedFotoUrl = "" or (m.preparedFotoUrl = m.foto.uri and m.foto.loadStatus = "ready")
+    m.preparedLogoReady = m.preparedLogoUrl = "" or (m.preparedLogoUrl = m.logo.uri and m.logo.loadStatus = "ready")
+    m.preparedFotoFailed = false
+    m.preparedLogoFailed = false
 
-    offset = direction > 0 ? -140 : 140
-    m.itemOutMove.keyValue = [[0, 0], [offset, 0]]
-    m.itemOutFade.keyValue = [1, 0.12]
-    m.itemTransitionOut.control = "start"
+    if not m.preparedFotoReady
+        if m.fotoNext.uri <> m.preparedFotoUrl
+            m.fotoNext.opacity = 0
+            m.fotoNext.uri = m.preparedFotoUrl
+        else if m.fotoNext.loadStatus = "ready"
+            m.preparedFotoReady = true
+        else if m.fotoNext.loadStatus = "failed"
+            m.preparedFotoReady = true
+            m.preparedFotoFailed = true
+        end if
+    end if
+
+    if not m.preparedLogoReady
+        if m.logoNext.uri <> m.preparedLogoUrl
+            m.logoNext.visible = true
+            m.logoNext.opacity = 0
+            m.logoNext.uri = m.preparedLogoUrl
+        else if m.logoNext.loadStatus = "ready"
+            m.preparedLogoReady = true
+        else if m.logoNext.loadStatus = "failed"
+            m.preparedLogoReady = true
+            m.preparedLogoFailed = true
+        end if
+    end if
+
+    maybeBeginPreparedTransition()
 end sub
 
-sub startRowTransition(state as object, direction as integer)
-    m.transitionTarget = state
-    m.transitionDirection = direction
-    m.transitionType = "vertical"
-    m.itemTransitionBusy = true
-    m.tudo.translation = [0, 0]
-    m.tudo.opacity = 1
+sub maybeBeginPreparedTransition()
+    if not m.preparingTransition then return
+    if not m.preparedFotoReady or not m.preparedLogoReady then return
+    if not isValid(m.transitionTarget) then return
 
-    offset = direction > 0 ? -96 : 96
-    m.rowOutMove.keyValue = [[0, 0], [0, offset]]
-    m.rowOutFade.keyValue = [1, 0.18]
-    m.rowTransitionOut.control = "start"
+    transitionType = m.pendingTransitionType
+    m.preparingTransition = false
+    m.transitionType = transitionType
+    if transitionType = "horizontal"
+        m.itemDetails.translation = [0, 0]
+        m.itemDetails.opacity = 1
+        offset = m.transitionDirection > 0 ? -180 : 180
+        m.itemOutMove.keyValue = [[0, 0], [offset, 0]]
+        m.itemOutFade.keyValue = [1, 0]
+        m.itemTransitionOut.control = "start"
+    else
+        m.tudo.translation = [0, 0]
+        m.tudo.opacity = 1
+        offset = m.transitionDirection > 0 ? -96 : 96
+        m.rowOutMove.keyValue = [[0, 0], [0, offset]]
+        m.rowOutFade.keyValue = [1, 0.18]
+        m.rowTransitionOut.control = "start"
+    end if
+end sub
+
+sub cancelPreparedTransition()
+    m.preparingTransition = false
+    m.itemTransitionBusy = false
+    m.transitionType = ""
+    m.pendingTransitionType = ""
+    m.transitionTarget = invalid
+    m.preparedItemId = ""
+    m.preparedFotoUrl = ""
+    m.preparedLogoUrl = ""
+    m.preparedFotoReady = false
+    m.preparedLogoReady = false
 end sub
 
 sub onItemTransitionOutComplete()
@@ -132,7 +209,7 @@ sub finishTransitionOut(transitionType as string)
     applyPreviewState(state, false)
 
     if transitionType = "horizontal"
-        offset = m.transitionDirection > 0 ? 100 : -100
+        offset = m.transitionDirection > 0 ? 180 : -180
         m.itemDetails.translation = [offset, 0]
         m.itemDetails.opacity = 0
         m.itemInMove.keyValue = [[offset, 0], [0, 0]]
@@ -220,6 +297,19 @@ sub applyPreviewItem(item as object, instant as boolean)
 end sub
 
 sub onFoto()
+    if m.preparingTransition and m.preparedFotoUrl <> "" and m.fotoNext.uri = m.preparedFotoUrl
+        if m.fotoNext.loadStatus = "ready"
+            m.preparedFotoReady = true
+        else if m.fotoNext.loadStatus = "failed"
+            m.preparedFotoReady = true
+            m.preparedFotoFailed = true
+        else
+            return
+        end if
+        maybeBeginPreparedTransition()
+        return
+    end if
+
     if m.fotoNext.uri <> m.pendingFotoUrl then return
     status = m.fotoNext.loadStatus
     if status = "failed"
@@ -273,12 +363,29 @@ sub onLogo()
     m.logo.visible = m.logo.loadStatus = "ready"
 end sub
 
+sub onLogoNext()
+    if not m.preparingTransition or m.preparedLogoUrl = "" or m.logoNext.uri <> m.preparedLogoUrl then return
+    if m.logoNext.loadStatus = "ready"
+        m.preparedLogoReady = true
+    else if m.logoNext.loadStatus = "failed"
+        m.preparedLogoReady = true
+        m.preparedLogoFailed = true
+    else
+        return
+    end if
+    maybeBeginPreparedTransition()
+end sub
+
 sub loadArt(item as object, instant as boolean)
     fotoUrl = PreviewBackdropURL(item, { maxWidth: 960, maxHeight: 540 })
     logoUrl = ""
     if isValid(item.json) then logoUrl = ItemImageURL(item.json, "Logo", { maxWidth: 400, maxHeight: 160 })
     m.pendingFotoUrl = fotoUrl
     m.pendingLogoUrl = logoUrl
+    if m.preparedItemId <> "" and item.id = m.preparedItemId
+        consumePreparedArt(fotoUrl, logoUrl)
+        return
+    end if
     if instant
         m.fotoNext.opacity = 0
         m.foto.uri = fotoUrl
@@ -297,6 +404,54 @@ sub loadArt(item as object, instant as boolean)
         m.logo.visible = false
         m.logo.uri = logoUrl
     end if
+end sub
+
+sub consumePreparedArt(fotoUrl as string, logoUrl as string)
+    if m.preparedFotoFailed
+        m.foto.uri = ""
+        m.fotoNext.uri = ""
+    else if fotoUrl = ""
+        m.foto.uri = ""
+        m.fotoNext.uri = ""
+    else if fotoUrl <> m.foto.uri and m.fotoNext.uri = fotoUrl and m.fotoNext.loadStatus = "ready"
+        oldFoto = m.foto
+        newFoto = m.fotoNext
+        newFoto.unobserveField("loadStatus")
+        newFoto.opacity = 1
+        oldFoto.opacity = 0
+        m.foto = newFoto
+        m.fotoNext = oldFoto
+        m.fotoNext.observeField("loadStatus", "onFoto")
+    end if
+
+    if m.preparedLogoFailed or logoUrl = ""
+        m.logo.visible = false
+        m.logo.uri = ""
+        m.logoNext.visible = false
+        m.logoNext.uri = ""
+    else if m.logoNext.uri = logoUrl and m.logoNext.loadStatus = "ready" and (logoUrl <> m.logo.uri or m.logo.loadStatus <> "ready")
+        oldLogo = m.logo
+        newLogo = m.logoNext
+        newLogo.unobserveField("loadStatus")
+        newLogo.visible = true
+        newLogo.opacity = 1
+        oldLogo.visible = false
+        oldLogo.opacity = 0
+        oldLogo.unobserveField("loadStatus")
+        oldLogo.uri = ""
+        m.logo = newLogo
+        m.logoNext = oldLogo
+        m.logo.observeField("loadStatus", "onLogo")
+        m.logoNext.observeField("loadStatus", "onLogoNext")
+    end if
+
+    m.preparedItemId = ""
+    m.preparedFotoUrl = ""
+    m.preparedLogoUrl = ""
+    m.preparedFotoReady = false
+    m.preparedLogoReady = false
+    m.preparedFotoFailed = false
+    m.preparedLogoFailed = false
 end sub
 
 sub requestInfo(ids as object)
