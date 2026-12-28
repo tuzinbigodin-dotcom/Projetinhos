@@ -5,213 +5,145 @@ import "pkg:/source/utils/metaText.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
+    for each id in ["titulo", "proximo", "meta", "sinopse", "selo", "idade", "logo"]
+        m[id] = m.top.findNode(id)
+    end for
+    m.row = []
+    for i = 0 to 3
+        m.row.push(m.top.findNode("p" + i.ToStr()))
+    end for
+    m.nextRow = []
+    for i = 0 to 6
+        m.nextRow.push(m.top.findNode("n" + i.ToStr()))
+    end for
+    m.prefetch = []
+    for i = 0 to 4
+        m.prefetch.push(m.top.findNode("pre" + i.ToStr()))
+    end for
+    m.prefetchNext = []
+    for i = 0 to 6
+        m.prefetchNext.push(m.top.findNode("pn" + i.ToStr()))
+    end for
+    m.tasks = []
+    m.pending = {}
     m.foto = m.top.findNode("fotoA")
     m.fotoNext = m.top.findNode("fotoB")
     m.fotoNext.observeField("loadStatus", "onFoto")
-    m.logo = m.top.findNode("logo")
     m.logo.observeField("loadStatus", "onLogo")
-    m.viewport = m.top.findNode("viewport")
-    m.previewContent = m.top.findNode("tudo")
-    m.outgoingPreview = invalid
-    m.transitionAnimation = invalid
-    m.transitionBusy = false
-    m.queuedState = invalid
-    m.currentState = invalid
-    m.currentItem = invalid
-    m.pendingFotoUrl = ""
-    m.pendingLogoUrl = ""
-    m.fotoReady = false
+    m.logo.visible = false
     m.fade = m.top.findNode("trocaImagem")
-    ' Interpolators fixos: evitam trocar o destino da animação em tempo de execução.
     m.fadeA = m.top.findNode("fadeFotoA")
     m.fadeB = m.top.findNode("fadeFotoB")
     m.fade.observeField("state", "onFadeComplete")
+    m.faixa = m.top.findNode("faixa")
+    m.slide = m.top.findNode("desliza")
+    m.slideMove = m.top.findNode("deslizaFaixa")
+    m.pendingFotoUrl = ""
+    m.pendingLogoUrl = ""
     m.fadeBusy = false
-    m.fadeTarget = invalid
-    m.logoReady = false
+    m.currentState = invalid
     m.cache = {}
-    m.logo.visible = false
 end sub
 
 sub setState(state as object)
     if not isValid(state) or not isValid(state.item) then return
-
-    ' Keep the whole carousel state together while an animation is running.
-    if m.transitionBusy
-        m.queuedState = state
-        return
+    previous = m.currentState
+    verticalChange = isValid(previous) and state.rowIndex <> previous.rowIndex
+    if verticalChange
+        ' RowList owns vertical movement. Clear only the horizontal poster animation.
+        m.slide.control = "stop"
+        m.faixa.translation = [0, 0]
     end if
 
-    direction = 0
-    if isValid(m.currentState)
-        if state.rowIndex > m.currentState.rowIndex
-            direction = 1
-        else if state.rowIndex < m.currentState.rowIndex
-            direction = -1
-        end if
-    end if
-
-    if state.animate = true and direction <> 0 and isValid(m.currentState)
-        startPreviewTransition(state, direction)
-    else
-        applyPreviewState(state)
+    applyPreviewState(state, false)
+    if state.animate = true and isValid(previous) and not verticalChange
+        slidePosters(previous.colIndex, state)
     end if
 end sub
 
-sub applyPreviewState(state as object)
+sub slidePosters(fromCol as integer, state as object)
+    diff = state.colIndex - fromCol
+    if diff = 0 then return
+    forward = diff > 0
+    if state.count > 2 and Abs(diff) = state.count - 1 then forward = not forward
+    offset = forward ? 320 : -320
+    m.slide.control = "stop"
+    m.faixa.translation = [offset, 0]
+    m.slideMove.keyValue = [[offset, 0], [0, 0]]
+    m.slide.control = "start"
+end sub
+
+sub applyPreviewState(state as object, instant as boolean)
     m.currentState = state
     m.top.item = state.item
-    m.top.findNode("titulo").text = state.title
-    m.top.findNode("proximo").text = state.nextTitle
-    setPosterRow("p", 4, state.posters)
-    setPosterRow("n", 7, state.nextPosters)
-    applyPreviewItem(state.item)
+    m.titulo.text = state.title
+    m.proximo.text = state.nextTitle
+    setPosterRow(m.row, state.posters, instant)
+    setPosterRow(m.nextRow, state.nextPosters, instant)
+    applyPreviewItem(state.item, instant)
+    requestInfo(state.ids)
+    setPrefetch(m.prefetch, state.prefetch)
+    setPrefetch(m.prefetchNext, state.prefetchNext)
 end sub
 
-sub setPosterRow(prefix as string, total as integer, urls as object)
-    for i = 0 to total - 1
-        poster = m.top.findNode(prefix + i.ToStr())
+sub setPrefetch(posters as object, urls as object)
+    for i = 0 to posters.count() - 1
         uri = ""
         if i < urls.count() then uri = urls[i]
+        posters[i].uri = uri
+    end for
+end sub
 
-        if uri <> ""
-            if poster.uri <> uri
-                poster.loadingBitmapUri = poster.uri
-                poster.uri = uri
-            end if
-        else
-            poster.loadingBitmapUri = ""
-            poster.uri = ""
+sub setPosterRow(posters as object, urls as object, instant as boolean)
+    for i = 0 to posters.count() - 1
+        poster = posters[i]
+        uri = ""
+        if i < urls.count() then uri = urls[i]
+        if poster.uri <> uri
+            poster.loadingBitmapUri = (instant or uri = "") ? "" : poster.uri
+            poster.uri = uri
         end if
     end for
 end sub
 
-sub startPreviewTransition(state as object, direction as integer)
-    ' Keep a snapshot of the complete outgoing state while the live preview updates.
-    m.outgoingPreview = m.previewContent.clone(true)
-    m.outgoingPreview.id = "tudoOutgoing"
-    m.outgoingPreview.translation = [0, 0]
-    m.outgoingPreview.scale = [1, 1]
-    m.outgoingPreview.opacity = 1
-    m.viewport.appendChild(m.outgoingPreview)
-
-    if direction > 0
-        m.previewContent.translation = [0, 120]
-    else
-        m.previewContent.translation = [0, -120]
-    end if
-    m.previewContent.scale = [0.94, 0.94]
-    m.previewContent.opacity = 0.68
-    m.transitionBusy = true
-    applyPreviewState(state)
-
-    ' Build the animation after the outgoing clone exists so every target resolves.
-    m.transitionAnimation = m.top.createChild("Animation")
-    m.transitionAnimation.duration = 0.42
-    m.transitionAnimation.easeFunction = "inOutCubic"
-    m.transitionAnimation.observeField("state", "onPreviewTransitionComplete")
-
-    if direction > 0
-        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, -120])
-        addTransitionVector("tudo.translation", [0, 120], [0, 0])
-    else
-        addTransitionVector("tudoOutgoing.translation", [0, 0], [0, 120])
-        addTransitionVector("tudo.translation", [0, -120], [0, 0])
-    end if
-    addTransitionVector("tudoOutgoing.scale", [1, 1], [0.94, 0.94])
-    addTransitionFloat("tudoOutgoing.opacity", 1, 0.68)
-    addTransitionVector("tudo.scale", [0.94, 0.94], [1, 1])
-    addTransitionFloat("tudo.opacity", 0.68, 1)
-
-    m.transitionAnimation.control = "START"
-end sub
-
-sub addTransitionVector(target as string, fromValue as object, toValue as object)
-    interpolator = m.transitionAnimation.createChild("Vector2DFieldInterpolator")
-    interpolator.fieldToInterp = target
-    interpolator.key = [0, 1]
-    interpolator.keyValue = [fromValue, toValue]
-end sub
-
-sub addTransitionFloat(target as string, fromValue as float, toValue as float)
-    interpolator = m.transitionAnimation.createChild("FloatFieldInterpolator")
-    interpolator.fieldToInterp = target
-    interpolator.key = [0, 1]
-    interpolator.keyValue = [fromValue, toValue]
-end sub
-
-sub onPreviewTransitionComplete()
-    if not isValid(m.transitionAnimation) or m.transitionAnimation.state <> "stopped" or not m.transitionBusy then return
-
-    m.transitionAnimation.unobserveField("state")
-    m.top.removeChild(m.transitionAnimation)
-    m.transitionAnimation = invalid
-
-    if isValid(m.outgoingPreview)
-        m.viewport.removeChild(m.outgoingPreview)
-        m.outgoingPreview = invalid
-    end if
-    m.previewContent.translation = [0, 0]
-    m.previewContent.scale = [1, 1]
-    m.previewContent.opacity = 1
-    m.transitionBusy = false
-
-    if isValid(m.queuedState)
-        state = m.queuedState
-        m.queuedState = invalid
-        setState(state)
-    end if
-end sub
-
-sub applyPreviewItem(item as object)
+sub applyPreviewItem(item as object, instant as boolean)
     if m.fadeBusy
         m.fade.control = "STOP"
         finishFotoFade()
     end if
-
-    m.top.findNode("box").visible = true
-    m.fotoReady = false
-    m.logoReady = false
-    m.pendingItemId = item.id
     m.foto.opacity = 1
     showInfo(m.cache[item.id])
-    loadInfo()
-    m.currentItem = item
+    loadArt(item, instant)
 end sub
 
 sub onFoto()
     if m.fotoNext.uri <> m.pendingFotoUrl then return
     status = m.fotoNext.loadStatus
-    if status = "ready"
-        ' If navigation outruns the previous fade, finish that swap before starting
-        ' the next one. The visible backdrop is never moved or blanked.
-        if m.fadeBusy
-            m.fade.control = "STOP"
-            finishFotoFade()
-        end if
-
-        newFoto = m.fotoNext
-        oldFoto = m.foto
-        newFoto.unobserveField("loadStatus")
-        newFoto.opacity = 0
-        oldFoto.opacity = 1
-
-        ' Os dois destinos são declarados no XML; só variamos os valores.
-        if newFoto.id = "fotoA"
-            m.fadeA.keyValue = [0, 1]
-            m.fadeB.keyValue = [1, 0]
-        else
-            m.fadeA.keyValue = [1, 0]
-            m.fadeB.keyValue = [0, 1]
-        end if
-
-        m.fadeTarget = newFoto
-        m.fadeBusy = true
-        m.fade.control = "START"
-        m.fotoReady = true
-    else if status = "failed"
-        m.fotoReady = true
+    if status = "failed"
+        m.foto.uri = ""
+        m.fotoNext.uri = ""
+        return
     end if
+    if status <> "ready" then return
+    if m.fadeBusy
+        m.fade.control = "STOP"
+        finishFotoFade()
+        return
+    end if
+    newFoto = m.fotoNext
+    newFoto.unobserveField("loadStatus")
+    newFoto.opacity = 0
+    m.foto.opacity = 1
+    if newFoto.id = "fotoA"
+        m.fadeA.keyValue = [0, 1]
+        m.fadeB.keyValue = [1, 0]
+    else
+        m.fadeA.keyValue = [1, 0]
+        m.fadeB.keyValue = [0, 1]
+    end if
+    m.fadeTarget = newFoto
+    m.fadeBusy = true
+    m.fade.control = "START"
 end sub
 
 sub onFadeComplete()
@@ -235,150 +167,92 @@ end sub
 
 sub onLogo()
     if m.logo.uri <> m.pendingLogoUrl then return
-    status = m.logo.loadStatus
-    if status = "ready"
-        m.logo.loadingBitmapUri = ""
-        m.logo.visible = true
-        m.logoReady = true
-    else if status = "failed"
-        m.logo.loadingBitmapUri = ""
-        m.logo.visible = false
-        m.logoReady = true
-    end if
+    m.logo.visible = m.logo.loadStatus = "ready"
 end sub
 
-function imageId(item as object) as string
-    if isValid(item.json) and isValid(item.json.SeriesId)
-        return item.json.SeriesId
-    end if
-    return item.id
-end function
-
-sub loadInfo()
-    item = m.top.item
-    fotoUrl = PreviewBackdropURL(item, {
-        maxWidth: 960,
-        maxHeight: 540
-    })
+sub loadArt(item as object, instant as boolean)
+    fotoUrl = PreviewBackdropURL(item, { maxWidth: 960, maxHeight: 540 })
     logoUrl = ""
-    if isValid(item.json)
-        logoUrl = ItemImageURL(item.json, "Logo", {
-            maxWidth: 400,
-            maxHeight: 160
-        })
-    end if
-    sameFoto = fotoUrl = m.foto.uri
-    sameLogo = logoUrl = m.logo.uri
+    if isValid(item.json) then logoUrl = ItemImageURL(item.json, "Logo", { maxWidth: 400, maxHeight: 160 })
     m.pendingFotoUrl = fotoUrl
     m.pendingLogoUrl = logoUrl
-
-    ' Double buffering: a arte atual permanece visível enquanto o Poster inativo carrega.
-    if fotoUrl = ""
-        ' Sem arte disponível: limpa a imagem anterior em vez de mostrar o título errado.
+    if instant
+        m.fotoNext.opacity = 0
+        m.foto.uri = fotoUrl
+    else if fotoUrl = ""
         m.foto.uri = ""
         m.fotoNext.uri = ""
-        m.foto.opacity = 0
-        m.fotoNext.opacity = 0
-        m.fotoReady = true
-    else if not sameFoto
+    else if fotoUrl <> m.foto.uri
         if m.fotoNext.uri <> fotoUrl
             m.fotoNext.opacity = 0
             m.fotoNext.uri = fotoUrl
-        else if m.fotoNext.loadStatus = "ready"
+        else
             onFoto()
         end if
-    else
-        m.fotoReady = true
     end if
-
-    if logoUrl = ""
-        m.logo.loadingBitmapUri = ""
-        m.logo.uri = ""
+    if logoUrl <> m.logo.uri
         m.logo.visible = false
-        m.logoReady = true
-    else if not sameLogo
-        m.logo.loadingBitmapUri = m.logo.uri
         m.logo.uri = logoUrl
-    else if m.logo.loadStatus = "ready"
-        m.logoReady = true
     end if
-    if isValid(m.task)
-        m.task.unobserveField("info")
-        m.task.control = "STOP"
-        m.task = invalid
-    end if
-    if isValid(m.cache[item.id])
-        return
-    end if
-    m.task = CreateObject("roSGNode", "OverviewTask")
-    m.task.itemId = item.id
-    m.task.observeField("info", "onInfo")
-    m.task.control = "RUN"
 end sub
 
-sub onInfo()
-    m.cache[m.task.itemId] = m.task.info
-    if m.task.itemId = m.top.item.id
-        showInfo(m.task.info)
-    end if
+sub requestInfo(ids as object)
+    missing = []
+    urgent = false
+    for i = 0 to ids.count() - 1
+        id = ids[i]
+        if not m.cache.doesExist(id) and not m.pending.doesExist(id)
+            missing.push(id)
+            if i < 6 then urgent = true
+        end if
+    end for
+    if not urgent then return
+    for each id in missing
+        m.pending[id] = true
+    end for
+    task = CreateObject("roSGNode", "OverviewTask")
+    task.ids = missing
+    task.observeField("infos", "onInfo")
+    m.tasks.push(task)
+    task.control = "RUN"
+end sub
+
+sub onInfo(msg as object)
+    task = msg.getRoSGNode()
+    infos = msg.getData()
+    for each id in task.ids
+        m.pending.delete(id)
+        if isValid(infos[id]) then m.cache[id] = infos[id]
+    end for
+    for i = m.tasks.count() - 1 to 0 step -1
+        if m.tasks[i].isSameNode(task) then m.tasks.delete(i)
+    end for
+    if isValid(m.top.item) and infos.doesExist(m.top.item.id) then showInfo(infos[m.top.item.id])
 end sub
 
 sub showInfo(d as dynamic)
-    meta = m.top.findNode("meta")
-    sinopse = m.top.findNode("sinopse")
-    selo = m.top.findNode("selo")
-    idade = m.top.findNode("idade")
-    meta.text = ""
-    sinopse.text = ""
-    idade.text = ""
-    selo.visible = false
-    if not isValid(d)
-        return
-    end if
-    ' mesma ordem da Netflix: tipo, gênero, ano, duração e o selo da idade
-    kind = "Filme"
-    if d.Type = "Series"
-        kind = "Série"
-    end if
-    if d.Type = "Episode"
-        kind = "Episódio"
-    end if
-    parts = [
-        kind
-    ]
-    if isValidAndNotEmpty(d.Genres)
-        parts.push(d.Genres[0])
-    end if
-    if isValid(d.ProductionYear)
-        parts.push(d.ProductionYear.ToStr())
-    end if
-    time = metaText({
-        Type: d.Type,
-        ChildCount: d.ChildCount,
-        RunTimeTicks: d.RunTimeTicks
-    })
-    if time <> ""
-        parts.push(time)
-    end if
-    meta.text = parts.join("  •  ")
-    info = d
+    m.meta.text = ""
+    m.sinopse.text = ""
+    m.idade.text = ""
+    m.selo.visible = false
+    if not isValid(d) then return
+    kinds = { Series: "Série", Episode: "Episódio" }
+    parts = [kinds[d.Type] ?? "Filme"]
+    if isValidAndNotEmpty(d.Genres) then parts.push(d.Genres[0])
+    if isValid(d.ProductionYear) then parts.push(d.ProductionYear.ToStr())
+    time = metaText({ Type: d.Type, ChildCount: d.ChildCount, RunTimeTicks: d.RunTimeTicks })
+    if time <> "" then parts.push(time)
+    m.meta.text = parts.join("  •  ")
     if isValidAndNotEmpty(d.OfficialRating)
-        x = 111 + meta.boundingRect().width + 20
+        x = 111 + m.meta.boundingRect().width + 20
         width = 24 + Len(d.OfficialRating) * 18
-        selo.translation = [
-            x
-            534
-        ]
-        idade.translation = [
-            x
-            534
-        ]
-        selo.width = width
-        idade.width = width
-        idade.text = d.OfficialRating
-        selo.visible = true
+        m.selo.translation = [x, 534]
+        m.idade.translation = [x, 534]
+        m.selo.width = width
+        m.idade.width = width
+        m.idade.text = d.OfficialRating
+        m.selo.visible = true
     end if
-    if isValid(info.Overview)
-        sinopse.text = info.Overview
-    end if
+    if isValid(d.Overview) then m.sinopse.text = d.Overview
 end sub
+
