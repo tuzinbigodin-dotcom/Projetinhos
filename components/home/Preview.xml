@@ -9,6 +9,7 @@
         <Rectangle width="1920" height="910" color="0x000000FF" />
         <Group id="viewport" clippingRect="[0,0,1920,910]">
             <Group id="tudo" scaleRotateCenter="[960,455]">
+                <Group id="atual">
                 <Label id="titulo" translation="[111,0]" width="1200" font="font:MediumBoldSystemFont" />
                 <Group id="faixa">
                     <Poster id="p0" translation="[991,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
@@ -22,8 +23,8 @@
                 </Group>
                 <Group id="box">
                     <Rectangle translation="[111,56]" width="860" height="460" color="0x000000FF" />
-                    <Poster id="fotoA" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="1" />
-                    <Poster id="fotoB" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
+                    <Poster id="fotoA" loadWidth="960" loadHeight="540" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="1" />
+                    <Poster id="fotoB" loadWidth="960" loadHeight="540" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
@@ -32,6 +33,8 @@
                 <Poster id="selo" uri="pkg:/images/round.9.png" blendColor="0x1E90C8FF" height="36" visible="false" />
                 <Label id="idade" height="36" horizAlign="center" vertAlign="center" font="font:SmallestBoldSystemFont" />
                 <Label id="sinopse" translation="[111,580]" width="980" height="120" wrap="true" maxLines="3" font="font:SmallSystemFont" />
+                </Group>
+                <Group id="seguinte">
                 <Label id="proximo" translation="[111,712]" width="1200" font="font:MediumBoldSystemFont" />
                 <Poster id="n0" translation="[111,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
                 <Poster uri="pkg:/images/poster-frame.png" translation="[111,762]" width="300" height="460" />
@@ -48,17 +51,32 @@
                 <Poster id="n6" translation="[2031,762]" width="300" height="460" loadDisplayMode="scaleToZoom" />
                 <Poster uri="pkg:/images/poster-frame.png" translation="[2031,762]" width="300" height="460" />
             </Group>
+            </Group>
         </Group>
-        <Animation id="abrir" duration="0.48" easeFunction="outCubic">
-            <Vector2DFieldInterpolator id="deslizaTudo" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="tudo.translation" />
-            <Vector2DFieldInterpolator id="deslizaFaixa" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="faixa.translation" />
-            <Vector2DFieldInterpolator id="deslizaBox" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="box.translation" />
-            <FloatFieldInterpolator id="someTudo" key="[0,1]" keyValue="[1,1]" fieldToInterp="tudo.opacity" />
-            <FloatFieldInterpolator id="some" key="[0,1]" keyValue="[0.4,1]" fieldToInterp="box.opacity" />
-        </Animation>
         <Animation id="trocaImagem" duration="0.32" easeFunction="outCubic">
             <FloatFieldInterpolator id="fadeFotoA" key="[0,1]" keyValue="[1,0]" fieldToInterp="fotoA.opacity" />
             <FloatFieldInterpolator id="fadeFotoB" key="[0,1]" keyValue="[0,1]" fieldToInterp="fotoB.opacity" />
         </Animation>
-     </children>
+             <Poster id="pre0" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
+        <Poster id="pre1" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
+        <Poster id="pre2" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
+        <Poster id="pre3" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
+        <Animation id="itemTransitionOut" duration="0.12" easeFunction="inCubic">
+            <Vector2DFieldInterpolator id="itemOutMove" key="[0,1]" keyValue="[[0,0],[-140,0]]" fieldToInterp="atual.translation" />
+            <FloatFieldInterpolator id="itemOutFade" key="[0,1]" keyValue="[1,0.12]" fieldToInterp="atual.opacity" />
+        </Animation>
+        <Animation id="itemTransitionIn" duration="0.18" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="itemInMove" key="[0,1]" keyValue="[[140,0],[0,0]]" fieldToInterp="atual.translation" />
+            <FloatFieldInterpolator id="itemInFade" key="[0,1]" keyValue="[0,1]" fieldToInterp="atual.opacity" />
+        </Animation>
+        <Poster id="pre4" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn0" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn1" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn2" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn3" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn4" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn5" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+        <Poster id="pn6" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
+    </children>
 </component>
+
