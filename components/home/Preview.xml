@@ -27,6 +27,7 @@
                     <Poster id="fotoB" loadWidth="960" loadHeight="540" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="0" />
                     <Poster uri="pkg:/images/fade.png" translation="[111,336]" width="860" height="180" />
                     <Poster id="logo" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" />
+                    <Poster id="logoNext" translation="[139,372]" width="380" height="120" loadDisplayMode="scaleToFit" loadWidth="380" loadHeight="120" opacity="0" />
                     <Poster uri="pkg:/images/card-frame.png" translation="[103,48]" width="876" height="476" />
                 </Group>
                 <Label id="meta" translation="[111,534]" height="36" vertAlign="center" font="font:SmallBoldSystemFont" />
@@ -61,19 +62,19 @@
         <Poster id="pre1" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
         <Poster id="pre2" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
         <Poster id="pre3" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
-        <Animation id="itemTransitionOut" duration="0.12" easeFunction="inCubic">
-            <Vector2DFieldInterpolator id="itemOutMove" key="[0,1]" keyValue="[[0,0],[-100,0]]" fieldToInterp="itemDetails.translation" />
-            <FloatFieldInterpolator id="itemOutFade" key="[0,1]" keyValue="[1,0.12]" fieldToInterp="itemDetails.opacity" />
+        <Animation id="itemTransitionOut" duration="0.18" easeFunction="inCubic">
+            <Vector2DFieldInterpolator id="itemOutMove" key="[0,1]" keyValue="[[0,0],[-180,0]]" fieldToInterp="itemDetails.translation" />
+            <FloatFieldInterpolator id="itemOutFade" key="[0,1]" keyValue="[1,0]" fieldToInterp="itemDetails.opacity" />
         </Animation>
-        <Animation id="itemTransitionIn" duration="0.18" easeFunction="outCubic">
-            <Vector2DFieldInterpolator id="itemInMove" key="[0,1]" keyValue="[[100,0],[0,0]]" fieldToInterp="itemDetails.translation" />
+        <Animation id="itemTransitionIn" duration="0.28" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="itemInMove" key="[0,1]" keyValue="[[180,0],[0,0]]" fieldToInterp="itemDetails.translation" />
             <FloatFieldInterpolator id="itemInFade" key="[0,1]" keyValue="[0,1]" fieldToInterp="itemDetails.opacity" />
         </Animation>
-        <Animation id="rowTransitionOut" duration="0.16" easeFunction="inCubic">
+        <Animation id="rowTransitionOut" duration="0.18" easeFunction="inCubic">
             <Vector2DFieldInterpolator id="rowOutMove" key="[0,1]" keyValue="[[0,0],[0,-96]]" fieldToInterp="tudo.translation" />
             <FloatFieldInterpolator id="rowOutFade" key="[0,1]" keyValue="[1,0.18]" fieldToInterp="tudo.opacity" />
         </Animation>
-        <Animation id="rowTransitionIn" duration="0.22" easeFunction="outCubic">
+        <Animation id="rowTransitionIn" duration="0.26" easeFunction="outCubic">
             <Vector2DFieldInterpolator id="rowInMove" key="[0,1]" keyValue="[[0,96],[0,0]]" fieldToInterp="tudo.translation" />
             <FloatFieldInterpolator id="rowInFade" key="[0,1]" keyValue="[0.18,1]" fieldToInterp="tudo.opacity" />
         </Animation>
