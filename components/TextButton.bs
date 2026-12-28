@@ -67,6 +67,7 @@ end sub
 sub onIconChanged()
     m.top.unobserveField("icon")
     m.buttonIcon.uri = m.top.icon
+    setIconSize()
 end sub
 
 sub onIconBlendColorChanged()
@@ -81,27 +82,28 @@ sub setIconSize()
     height = m.buttonBackground.height
     width = m.buttonBackground.width
     if height > 0 and width > 0
-        ' TODO: Use smallest number between them
-        m.buttonIcon.height = m.top.height
         m.buttonText.height = m.top.height
+        if m.top.icon <> ""
+            m.buttonIcon.visible = true
+            m.buttonIcon.height = m.top.height
+            if m.top.padding > 0
+                m.buttonIcon.height = m.buttonIcon.height - m.top.padding
+            end if
+            m.buttonIcon.width = m.buttonIcon.height
 
-        if m.top.padding > 0
-            m.buttonIcon.height = m.buttonIcon.height - m.top.padding
-        end if
-
-        m.buttonIcon.width = m.buttonIcon.height
-
-        ' Set Icon translation
-        if LCase(m.top.iconSide) = "right"
-            m.buttonIcon.translation = [m.buttonBackground.width - m.top.padding - m.buttonIcon.width, ((height - m.buttonIcon.height) / 2)]
-            m.buttonText.translation = [m.top.padding, 0]
+            if LCase(m.top.iconSide) = "right"
+                m.buttonIcon.translation = [m.buttonBackground.width - m.top.padding - m.buttonIcon.width, ((height - m.buttonIcon.height) / 2)]
+                m.buttonText.translation = [m.top.padding, 0]
+            else
+                m.buttonIcon.translation = [m.top.padding, ((height - m.buttonIcon.height) / 2)]
+                m.buttonText.translation = [m.top.padding + m.buttonIcon.width + 20, 0]
+            end if
+            m.buttonText.maxWidth = m.top.width - m.top.padding - m.buttonIcon.width - 40
         else
-            m.buttonIcon.translation = [m.top.padding, ((height - m.buttonIcon.height) / 2)]
-            m.buttonText.translation = [m.top.padding + m.buttonIcon.width + 20, 0]
+            m.buttonIcon.visible = false
+            m.buttonText.translation = [m.top.padding, 0]
+            m.buttonText.maxWidth = m.top.width - (m.top.padding * 2)
         end if
-
-        ' Set text max width
-        m.buttonText.maxWidth = m.top.width - m.top.padding - m.buttonIcon.width - 40
     end if
 end sub
 
