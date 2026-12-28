@@ -7,5 +7,7 @@
     <function name="isFocusOnFavoriteRow" />
     <function name="reloadFavorites" />
     <function name="loadLibraries" />
+    <function name="selectLibrary" />
   </interface>
 </component>
+
