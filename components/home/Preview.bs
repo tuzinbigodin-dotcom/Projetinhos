@@ -5,7 +5,7 @@ import "pkg:/source/utils/metaText.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
-    for each id in ["titulo", "proximo", "meta", "sinopse", "selo", "idade", "logo"]
+    for each id in ["titulo", "proximo", "meta", "sinopse", "selo", "idade", "logo", "atual"]
         m[id] = m.top.findNode(id)
     end for
     m.row = []
@@ -36,41 +36,90 @@ sub init()
     m.fadeB = m.top.findNode("fadeFotoB")
     m.fade.observeField("state", "onFadeComplete")
     m.faixa = m.top.findNode("faixa")
-    m.slide = m.top.findNode("desliza")
-    m.slideMove = m.top.findNode("deslizaFaixa")
+    m.itemTransitionOut = m.top.findNode("itemTransitionOut")
+    m.itemTransitionIn = m.top.findNode("itemTransitionIn")
+    m.itemOutMove = m.top.findNode("itemOutMove")
+    m.itemOutFade = m.top.findNode("itemOutFade")
+    m.itemInMove = m.top.findNode("itemInMove")
+    m.itemInFade = m.top.findNode("itemInFade")
+    m.itemTransitionOut.observeField("state", "onItemTransitionOutComplete")
+    m.itemTransitionIn.observeField("state", "onItemTransitionInComplete")
     m.pendingFotoUrl = ""
     m.pendingLogoUrl = ""
     m.fadeBusy = false
+    m.itemTransitionBusy = false
+    m.transitionTarget = invalid
+    m.queuedState = invalid
     m.currentState = invalid
     m.cache = {}
 end sub
 
 sub setState(state as object)
     if not isValid(state) or not isValid(state.item) then return
+    if m.itemTransitionBusy
+        m.queuedState = state
+        return
+    end if
+
     previous = m.currentState
     verticalChange = isValid(previous) and state.rowIndex <> previous.rowIndex
     if verticalChange
-        ' RowList owns vertical movement. Clear only the horizontal poster animation.
-        m.slide.control = "stop"
+        ' RowList owns vertical movement. Keep the preview panel stationary.
         m.faixa.translation = [0, 0]
     end if
 
-    applyPreviewState(state, false)
-    if state.animate = true and isValid(previous) and not verticalChange
-        slidePosters(previous.colIndex, state)
+    if state.animate = true and isValid(previous) and not verticalChange and state.colIndex <> previous.colIndex
+        diff = state.colIndex - previous.colIndex
+        direction = diff > 0 ? 1 : -1
+        if state.count > 2 and Abs(diff) = state.count - 1 then direction = -direction
+        startItemTransition(state, direction)
+    else
+        applyPreviewState(state, false)
     end if
 end sub
 
-sub slidePosters(fromCol as integer, state as object)
-    diff = state.colIndex - fromCol
-    if diff = 0 then return
-    forward = diff > 0
-    if state.count > 2 and Abs(diff) = state.count - 1 then forward = not forward
-    offset = forward ? 320 : -320
-    m.slide.control = "stop"
-    m.faixa.translation = [offset, 0]
-    m.slideMove.keyValue = [[offset, 0], [0, 0]]
-    m.slide.control = "start"
+sub startItemTransition(state as object, direction as integer)
+    m.transitionTarget = state
+    m.transitionDirection = direction
+    m.itemTransitionBusy = true
+    m.atual.translation = [0, 0]
+    m.atual.opacity = 1
+
+    offset = direction > 0 ? -140 : 140
+    m.itemOutMove.keyValue = [[0, 0], [offset, 0]]
+    m.itemOutFade.keyValue = [1, 0.12]
+    m.itemTransitionOut.control = "stop"
+    m.itemTransitionOut.control = "start"
+end sub
+
+sub onItemTransitionOutComplete()
+    if not m.itemTransitionBusy or m.itemTransitionOut.state <> "stopped" then return
+    if not isValid(m.transitionTarget) then return
+
+    state = m.transitionTarget
+    m.transitionTarget = invalid
+    applyPreviewState(state, false)
+
+    offset = m.transitionDirection > 0 ? 140 : -140
+    m.atual.translation = [offset, 0]
+    m.atual.opacity = 0
+    m.itemInMove.keyValue = [[offset, 0], [0, 0]]
+    m.itemInFade.keyValue = [0, 1]
+    m.itemTransitionIn.control = "stop"
+    m.itemTransitionIn.control = "start"
+end sub
+
+sub onItemTransitionInComplete()
+    if not m.itemTransitionBusy or m.itemTransitionIn.state <> "stopped" then return
+
+    m.atual.translation = [0, 0]
+    m.atual.opacity = 1
+    m.itemTransitionBusy = false
+    if isValid(m.queuedState)
+        state = m.queuedState
+        m.queuedState = invalid
+        setState(state)
+    end if
 end sub
 
 sub applyPreviewState(state as object, instant as boolean)
