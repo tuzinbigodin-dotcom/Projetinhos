@@ -16,7 +16,6 @@ sub init()
         m.overhang.isVisible = true
     end if
 
-    ' Hide the row counter to prevent flicker. We'll show it once loading timer fires
     m.top.showRowCounter = [false]
 
     m.top.content = CreateObject("roSGNode", "ContentNode")
@@ -33,11 +32,9 @@ sub init()
     m.top.observeField("rowItemFocused", "armPreview")
     m.top.observeField("focusedChild", "armPreview")
 
-    ' Load the Libraries from API via task
     m.LoadLibrariesTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadLibrariesTask.observeField("content", "onLibrariesLoaded")
 
-    ' set up task nodes for other rows
     m.LoadContinueWatchingTask = createObject("roSGNode", "LoadItemsTask")
     m.LoadContinueWatchingTask.itemsToLoad = "continue"
 
@@ -65,37 +62,29 @@ sub updateSize()
     m.top.translation = [111, 180]
     itemHeight = 450
 
-    'Set width of Rows to cut off at edge of Safe Zone
     m.top.itemSize = [1703, itemHeight]
 
-    ' spacing between rows
     m.top.itemSpacing = [0, 105]
 
-    ' spacing between items in a row
     m.top.rowItemSpacing = [20, 0]
 
-    ' Default size to wide poster, the most used size
     m.top.rowItemSize = homeRowItemSizes.WIDE_POSTER
 
     m.top.visible = true
 end sub
 
-' processUserSections: Loop through user's chosen home section settings and generate the content for each row
-'
 sub processUserSections()
-    m.expectedRowCount = 0 ' the favorites row is hardcoded to always show atm
+    m.expectedRowCount = 0
     m.processedRowCount = 0
 
     sessionUser = m.global.session.user
 
-    ' calculate expected row count by processing homesections
     for i = 0 to 7
         userSection = sessionUser.settings["homesection" + i.toStr()]
         sectionName = userSection ?? "none"
         sectionName = LCase(sectionName)
 
         if sectionName = "latestmedia"
-            ' expect 1 row per filtered media library
             m.filteredLatest = filterNodeArray(m.libraryData, "id", sessionUser.configuration.LatestItemsExcludes)
             for each latestLibrary in m.filteredLatest
                 if latestLibrary.collectionType <> "boxsets" and latestLibrary.collectionType <> "livetv" and latestLibrary.json.CollectionType <> "Program"
@@ -107,7 +96,6 @@ sub processUserSections()
         end if
     end for
 
-    ' Add home sections in order based on user settings
     loadedSections = 0
     for i = 0 to 7
         userSection = sessionUser.settings["homesection" + i.toStr()]
@@ -119,19 +107,16 @@ sub processUserSections()
             sectionLoaded = addHomeSection(sectionName)
         end if
 
-        ' Count how many sections with data are loaded
         if sectionLoaded then loadedSections++
 
-        ' If 2 sections with data are loaded or we're at the end of the web client section data, consider the home view loaded
         if not m.global.app_loaded
             if loadedSections = 2 or i = 7
-                m.top.signalBeacon("AppLaunchComplete") ' Roku Performance monitoring
+                m.top.signalBeacon("AppLaunchComplete")
                 m.global.app_loaded = true
             end if
         end if
     end for
 
-    ' Favorites and My List aren't options in web settings. So if user has useWebSectionArrangement setting checked, add the sections to the bottom
     useWebSectionArrangement = chainLookupReturn(m.global, "session.user.settings.`ui.home.useWebSectionArrangement`", true)
     if useWebSectionArrangement
         addHomeSection("mylist")
@@ -144,26 +129,21 @@ sub processUserSections()
         m.overhang.setfocus(true)
     end if
 
-    ' Start the timer for creating the content rows before we set the cursor size
     m.loadingTimer.control = "start"
 end sub
 
-' onLibrariesLoaded: Handler when LoadLibrariesTask returns data
-'
 sub onLibrariesLoaded()
-    ' save data for other functions
     m.libraryData = m.LoadLibrariesTask.content
     m.LoadLibrariesTask.unobserveField("content")
     m.LoadLibrariesTask.content = []
 
+    visibleLibraries = filterNodeArray(m.libraryData, "id", m.global.session.user.configuration.MyMediaExcludes)
+    parent = m.top.getParent()
+    if isValid(parent) then parent.callFunc("setLibraries", visibleLibraries)
+
     processUserSections()
 end sub
 
-' getOriginalSectionIndex: Gets the index of a section from user settings and adds count of currently known latest media sections
-'
-' @param {string} sectionName - Name of section we're looking up
-'
-' @return {integer} indicating index of section taking latest media sections into account
 function getOriginalSectionIndex(sectionName as string) as integer
     searchSectionName = LCase(sectionName).Replace(" ", "")
 
@@ -186,7 +166,6 @@ function getOriginalSectionIndex(sectionName as string) as integer
         end if
     end for
 
-    ' If the latest media section is before the section we're searching for, then we need to account for how many latest media rows there are
     addLatestMediaSectionCount = (indexLatestMediaSection < sectionIndex)
 
     if addLatestMediaSectionCount
@@ -201,9 +180,6 @@ function getOriginalSectionIndex(sectionName as string) as integer
     return sectionIndex
 end function
 
-' removeHomeSection: Removes a home section from the home rows
-'
-' @param {string} sectionToRemove - Title property of section we're removing
 sub removeHomeSection(sectionTitleToRemove as string)
     if not isValid(sectionTitleToRemove) then return
 
@@ -216,8 +192,6 @@ sub removeHomeSection(sectionTitleToRemove as string)
     setRowItemSize()
 end sub
 
-' setRowItemSize: Loops through all home sections and sets the correct item sizes per row
-'
 sub setRowItemSize()
     if not isValid(m.top.content) then return
     for i = 1 to m.top.content.getChildCount() - 1
@@ -251,66 +225,29 @@ sub setRowItemSize()
 
     restoreFavoriteFocusForRefresh()
 
-    ' Queue every available preview backdrop in the background. The loader keeps
-    ' only three requests active so the initial screen remains responsive.
-    queueAllPreviewBackdrops()
-
-    ' If we have processed the expected number of content rows, stop the loading timer and run the complete function
-    if m.expectedRowCount = m.processedRowCount
+    if m.processedRowCount >= m.expectedRowCount
         m.loadingTimer.control = "stop"
         loadingTimerComplete()
+        intro = m.scene.findNode("intro")
+        if isValid(intro) then intro.ready = true
         if not isValid(m.themeTask)
             m.themeTask = CreateObject("roSGNode", "ThemeTask")
             m.themeTask.observeField("rows", "onThemeRows")
             m.themeTask.control = "RUN"
         end if
     end if
-end sub
 
-sub onHeroItems()
-    if m.heroTask.items.count() = 0 then return
-    m.hero = CreateObject("roSGNode", "Hero")
-    m.hero.translation = [111, 175]
-    m.hero.items = m.heroTask.items
-    m.hero.observeField("action", "onHeroAction")
-    m.top.getParent().insertChild(m.hero, 1)
-    m.top.observeField("rowItemFocused", "placeHero")
-    placeHero()
-end sub
-
-sub placeHero()
-    first = not isValid(m.top.rowItemFocused) or m.top.rowItemFocused.count() = 0 or m.top.rowItemFocused[0] = 0
-    m.hero.visible = first
-    y = 180
-    if first then y = 770
-    if not isValid(m.slide)
-        m.slide = m.top.getParent().createChild("Animation")
-        m.slide.duration = 0.3
-        m.slide.easeFunction = "outCubic"
-        m.move = m.slide.createChild("Vector2DFieldInterpolator")
-        m.move.fieldToInterp = m.top.id + ".translation"
-        m.move.key = [0, 1]
-    end if
-    m.move.keyValue = [m.top.translation, [111, y]]
-    m.slide.control = "start"
-end sub
-
-sub onHeroAction()
-    action = m.hero.action
-    item = m.hero.item
-    m.top.setFocus(true)
-    group = m.global.sceneManager.callFunc("getActiveScene")
-    if isValid(group) then group.lastFocus = m.top
-    if action = "play" then playWithIntro(item)
-    if action = "page" then openItem(item)
+    m.shown = invalid
+    armPreview()
 end sub
 
 sub playWithIntro(item)
     if isValid(m.intro) then return
     m.introItem = item
+    if isValid(m.overhang) then m.overhang.visible = false
     m.intro = CreateObject("roSGNode", "Intro")
+    m.intro.ready = true
     m.top.getParent().appendChild(m.intro)
-    m.intro.setFocus(true)
     m.introTimer = CreateObject("roSGNode", "Timer")
     m.introTimer.duration = 2.6
     m.introTimer.observeField("fire", "onIntroEnd")
@@ -318,9 +255,10 @@ sub playWithIntro(item)
 end sub
 
 sub onIntroEnd()
+    if not isValid(m.intro) then return
+    if isValid(m.overhang) then m.overhang.visible = true
     m.intro.getParent().removeChild(m.intro)
     m.intro = invalid
-    m.top.setFocus(true)
     m.top.quickPlayNode = m.introItem
 end sub
 
@@ -337,132 +275,65 @@ sub onThemeRows()
     setRowItemSize()
 end sub
 
-' loadingTimerComplete: Event handler for when loading wait time has expired
-'
 sub loadingTimerComplete()
     if not m.top.showRowCounter[0]
-        ' Show the row counter to prevent flicker
         m.top.showRowCounter = [true]
     end if
 end sub
 
-' addHomeSection: Adds a new home section to the home rows.
-'
-' @param {string} sectionType - Type of section to add
-' @return {boolean} indicating if the section was handled
 function addHomeSection(sectionType as string) as boolean
-    ' Poster size library items
     if sectionType = "livetv"
         createLiveTVRow()
         return true
     end if
 
-    ' Poster size library items
     if sectionType = "smalllibrarytiles"
-        createLibraryRow()
+        m.processedRowCount++
         return true
     end if
 
-    ' Continue Watching items
     if sectionType = "resume"
         createContinueWatchingRow()
         return true
     end if
 
-    ' Continue Watching items
     if sectionType = "resumeaudio"
         createContinueListeningRow()
         return true
     end if
 
-    ' Next Up items
     if sectionType = "nextup"
         createNextUpRow()
         return true
     end if
 
-    ' Latest items in each library
     if sectionType = "latestmedia"
         createLatestInRows()
         return true
     end if
 
-    ' Favorite Items
     if sectionType = "favorites"
         createFavoritesRow()
         return true
     end if
 
-    ' My List Items
     if sectionType = "mylist"
         createMyListRow()
         return true
     end if
 
-    ' Radio Stations
     if isStringEqual(sectionType, "radiostations")
         createRadioStationsRow()
         return true
     end if
 
-    ' This section type isn't supported.
-    ' Count it as processed since we aren't going to do anything else with it
     m.processedRowCount++
     return false
 end function
 
-' createLibraryRow: Creates a row displaying the user's libraries
-'
-sub createLibraryRow()
-    m.processedRowCount++
-    ' Ensure we have data
-    if not isValidAndNotEmpty(m.libraryData) then return
-
-    sectionName = tr("My Media")
-
-    row = CreateObject("roSGNode", "HomeRow")
-    row.title = sectionName
-    row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
-    row.cursorSize = homeRowItemSizes.WIDE_POSTER
-
-    filteredMedia = filterNodeArray(m.libraryData, "id", m.global.session.user.configuration.MyMediaExcludes)
-    for each item in filteredMedia
-        row.appendChild(item)
-    end for
-
-    ' Row already exists, replace it with new content
-    if sectionExists(sectionName)
-        sectionIndex = getSectionIndex(sectionName)
-        restoreFocusedColumn = invalid
-        rowItemFocused = chainLookupReturn(m.top, "rowItemFocused", invalid)
-        if isValidAndNotEmpty(rowItemFocused) and rowItemFocused[0] = sectionIndex
-            restoreFocusedColumn = rowItemFocused[1]
-        end if
-
-        m.top.content.replaceChild(row, sectionIndex)
-        setRowItemSize()
-
-        if isValid(restoreFocusedColumn) and row.getChildCount() > 0
-            if restoreFocusedColumn >= row.getChildCount() then restoreFocusedColumn = row.getChildCount() - 1
-            if restoreFocusedColumn < 0 then restoreFocusedColumn = 0
-            m.top.jumpToRowItem = [sectionIndex, restoreFocusedColumn]
-        end if
-
-        return
-    end if
-
-    ' Row does not exist, insert it into the home view
-    m.top.content.insertChild(row, getOriginalSectionIndex("smalllibrarytiles"))
-    setRowItemSize()
-end sub
-
-' createLatestInRows: Creates a row displaying latest items in each of the user's libraries
-'
 sub createLatestInRows()
-    ' Ensure we have data
     if not isValidAndNotEmpty(m.libraryData) then return
 
-    ' create a Recently Added in row for each library
     for each lib in m.filteredLatest
         if not isStringEqual(lib.collectionType, "boxsets") and not isStringEqual(lib.collectionType, "livetv") and not isStringEqual(lib.json.CollectionType, "Program")
             sectionName = `${tr("Recently Added in")} ${lib.name}`
@@ -503,11 +374,6 @@ sub createLatestInRows()
     end for
 end sub
 
-' sectionExists: Checks if passed section exists in home row content
-'
-' @param {string} sectionTitle - Title of section we're checking for
-'
-' @return {boolean} indicating if the section currently exists in the home row content
 function sectionExists(sectionTitle as string) as boolean
     if not isAllValid([sectionTitle, m.top.content]) then return false
 
@@ -524,13 +390,8 @@ function sectionExists(sectionTitle as string) as boolean
     return false
 end function
 
-' getSectionIndex: Returns index of requested section in home row content
-'
-' @param {string} sectionTitle - Title of section we're checking for
-'
-' @return {integer} indicating index of request section
 function getSectionIndex(sectionTitle as string) as integer
-    if not isAllValid([sectionTitle, m.top.content]) then return false
+    if not isAllValid([sectionTitle, m.top.content]) then return 0
 
     searchSectionTitle = LCase(sectionTitle).Replace(" ", "")
 
@@ -550,8 +411,6 @@ function getSectionIndex(sectionTitle as string) as integer
     return sectionIndex
 end function
 
-' createLiveTVRow: Creates a row displaying the live tv now on section
-'
 sub createLiveTVRow()
     sectionName = tr("On Now")
 
@@ -566,8 +425,6 @@ sub createLiveTVRow()
     m.LoadOnNowTask.control = "RUN"
 end sub
 
-' createContinueWatchingRow: Creates a row displaying items the user can continue watching
-'
 sub createContinueWatchingRow()
     sectionName = tr("Continue Watching")
 
@@ -578,13 +435,10 @@ sub createContinueWatchingRow()
         nextUpRow.cursorSize = homeRowItemSizes.WIDE_POSTER
     end if
 
-    ' Load the Continue Watching Data
     m.LoadContinueWatchingTask.observeField("content", "updateContinueWatchingItems")
     m.LoadContinueWatchingTask.control = "RUN"
 end sub
 
-' createContinueListeningRow: Creates a row displaying items the user can continue listening
-'
 sub createContinueListeningRow()
     sectionName = tr("Continue Listening")
 
@@ -595,13 +449,10 @@ sub createContinueListeningRow()
         nextUpRow.cursorSize = homeRowItemSizes.WIDE_POSTER
     end if
 
-    ' Load the Continue Listening Data
     m.LoadContinueListeningTask.observeField("content", "updateContinueListeningItems")
     m.LoadContinueListeningTask.control = "RUN"
 end sub
 
-' createNextUpRow: Creates a row displaying next episodes up to watch
-'
 sub createNextUpRow()
     sectionName = tr("Next Up")
 
@@ -612,13 +463,10 @@ sub createNextUpRow()
         nextUpRow.cursorSize = homeRowItemSizes.WIDE_POSTER
     end if
 
-    ' Load the Next Up Data
     m.LoadNextUpTask.observeField("content", "updateNextUpItems")
     m.LoadNextUpTask.control = "RUN"
 end sub
 
-' createRadioStationsRow: Creates a row displaying radio stations
-'
 sub createRadioStationsRow()
     m.processedRowCount++
     sectionName = tr("Radio Stations")
@@ -632,7 +480,7 @@ sub createRadioStationsRow()
     radioStationList.push({
         id: "createstation",
         backgroundColor: ColorPalette.TRIADBLUE,
-        posterURL: "pkg:/images/icons/leastplayed.png",
+        posterURL: "pkg:/images/icons/musicNote.png",
         name: tr("Create Station"),
         subtitle: tr("Choose options for a new radio station"),
         action: "createstation"
@@ -674,8 +522,6 @@ sub createRadioStationsRow()
     setRowItemSize()
 end sub
 
-' createMyListRow: Creates a row displaying items from the user's personal list
-'
 sub createMyListRow()
     sectionName = tr("My List")
 
@@ -686,13 +532,10 @@ sub createMyListRow()
         nextUpRow.cursorSize = homeRowItemSizes.WIDE_POSTER
     end if
 
-    ' Load the My List Data
     m.LoadMyListTask.observeField("content", "updateMyListItems")
     m.LoadMyListTask.control = "RUN"
 end sub
 
-' createFavoritesRow: Creates a row displaying items from the user's favorites list
-'
 sub createFavoritesRow()
     sectionName = tr("Favorites")
 
@@ -703,15 +546,11 @@ sub createFavoritesRow()
         nextUpRow.cursorSize = homeRowItemSizes.WIDE_POSTER
     end if
 
-    ' Load the Favorites Data
     m.LoadFavoritesTask.observeField("content", "updateFavoritesItems")
     m.LoadFavoritesTask.control = "RUN"
 end sub
 
-' updateHomeRows: Update function exposed to outside components
-'
 sub updateHomeRows()
-    ' Hide the row counter to prevent flicker. We'll show it once loading timer fires
     m.top.showRowCounter = [false]
     processUserSections()
 end sub
@@ -725,8 +564,6 @@ sub reloadFavorites()
     m.LoadFavoritesTask.control = TaskControl.RUN
 end sub
 
-' updateFavoritesItems: Processes LoadFavoritesTask content. Removes, Creates, or Updates favorites row as needed
-'
 sub updateFavoritesItems()
     standaloneReload = (m.favoritesReloadOnly = true)
     m.favoritesReloadOnly = false
@@ -780,8 +617,6 @@ sub updateFavoritesItems()
     setRowItemSize()
 end sub
 
-' createFavoriteRowFromData: Creates a HomeRow for one type-specific Favorites group
-'
 function createFavoriteRowFromData(rowData as object) as object
     if not isChainValid(rowData, "items") or not isValidAndNotEmpty(rowData.items) then return invalid
 
@@ -874,8 +709,6 @@ function getFavoriteRowItemSize(rowType as string) as object
     return homeRowItemSizes.WIDE_POSTER
 end function
 
-' isFavoriteSectionTitle: Matches the placeholder Favorites row and translated split Favorites rows
-'
 function isFavoriteSectionTitle(sectionTitle as dynamic) as boolean
     if not isValid(sectionTitle) then return false
 
@@ -996,7 +829,6 @@ function getExistingFavoriteSectionIndex() as integer
     return -1
 end function
 
-' cancelFavoriteFocusForNavigation: User input after returning should win over the async restore.
 sub cancelFavoriteFocusForNavigation(key as string)
     if not isValid(m.favoriteFocusForRefresh) then return
 
@@ -1006,8 +838,6 @@ sub cancelFavoriteFocusForNavigation(key as string)
     end if
 end sub
 
-' getFirstFavoriteSectionIndex: Preserves the configured Favorites placement when inserting split rows
-'
 function getFirstFavoriteSectionIndex() as integer
     if not isValid(m.top.content) then return getOriginalSectionIndex("favorites")
 
@@ -1066,8 +896,6 @@ sub removeFavoriteSectionsExcept(sectionTitles as object)
     end for
 end sub
 
-' updateMyListItems: Processes LoadMyListTask content. Removes, Creates, or Updates My List row as needed
-'
 sub updateMyListItems()
     m.processedRowCount++
     itemData = m.LoadMyListTask.content
@@ -1081,7 +909,6 @@ sub updateMyListItems()
         return
     end if
 
-    ' remake row using the new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = sectionName
     row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
@@ -1109,8 +936,6 @@ sub updateMyListItems()
     setRowItemSize()
 end sub
 
-' updateContinueWatchingItems: Processes LoadContinueWatchingTask content. Removes, Creates, or Updates continue watching row as needed
-'
 sub updateContinueWatchingItems()
     m.processedRowCount++
     itemData = m.LoadContinueWatchingTask.content
@@ -1124,7 +949,6 @@ sub updateContinueWatchingItems()
         return
     end if
 
-    ' remake row using the new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = sectionName
     row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
@@ -1140,20 +964,16 @@ sub updateContinueWatchingItems()
         row.appendChild(item)
     end for
 
-    ' Row already exists, replace it with new content
     if sectionExists(sectionName)
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
         setRowItemSize()
         return
     end if
 
-    ' Row does not exist, insert it into the home view
     m.top.content.insertChild(row, getOriginalSectionIndex("resume"))
     setRowItemSize()
 end sub
 
-' updateContinueListeningItems: Processes LoadContinueListeningTask content. Removes, Creates, or Updates continue listening row as needed
-'
 sub updateContinueListeningItems()
     m.processedRowCount++
     itemData = m.LoadContinueListeningTask.content
@@ -1167,7 +987,6 @@ sub updateContinueListeningItems()
         return
     end if
 
-    ' remake row using the new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = sectionName
     row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
@@ -1183,20 +1002,16 @@ sub updateContinueListeningItems()
         row.appendChild(item)
     end for
 
-    ' Row already exists, replace it with new content
     if sectionExists(sectionName)
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
         setRowItemSize()
         return
     end if
 
-    ' Row does not exist, insert it into the home view
     m.top.content.insertChild(row, getOriginalSectionIndex("resumeaudio"))
     setRowItemSize()
 end sub
 
-' updateNextUpItems: Processes LoadNextUpTask content. Removes, Creates, or Updates next up row as needed
-'
 sub updateNextUpItems()
     m.processedRowCount++
     itemData = m.LoadNextUpTask.content
@@ -1211,7 +1026,6 @@ sub updateNextUpItems()
         return
     end if
 
-    ' remake row using the new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = tr("Next Up")
     row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
@@ -1223,21 +1037,16 @@ sub updateNextUpItems()
         row.appendChild(item)
     end for
 
-    ' Row already exists, replace it with new content
     if sectionExists(sectionName)
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
         setRowItemSize()
         return
     end if
 
-    ' Row does not exist, insert it into the home view
     m.top.content.insertChild(row, getSectionIndex(sectionName))
     setRowItemSize()
 end sub
 
-' updateLatestItems: Processes LoadItemsTask content. Removes, Creates, or Updates Recently Added in {library} row as needed
-'
-' @param {dynamic} msg - LoadItemsTask
 sub updateLatestItems(msg)
     m.processedRowCount++
     itemData = msg.GetData()
@@ -1263,7 +1072,6 @@ sub updateLatestItems(msg)
         end if
     end if
 
-    ' remake row using new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = sectionName
     row.imageWidth = imagesize[0]
@@ -1277,7 +1085,6 @@ sub updateLatestItems(msg)
     end for
 
     if sectionExists(sectionName)
-        ' Row already exists, replace it with new content
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
         setRowItemSize()
         return
@@ -1287,8 +1094,6 @@ sub updateLatestItems(msg)
     setRowItemSize()
 end sub
 
-' updateOnNowItems: Processes LoadOnNowTask content. Removes, Creates, or Updates Recently Added in on now row as needed
-'
 sub updateOnNowItems()
     m.processedRowCount++
     itemData = m.LoadOnNowTask.content
@@ -1302,13 +1107,11 @@ sub updateOnNowItems()
         return
     end if
 
-    ' remake row using the new data
     row = CreateObject("roSGNode", "HomeRow")
     row.title = tr("On Now")
     row.imageWidth = homeRowItemSizes.WIDE_POSTER[0]
     row.cursorSize = homeRowItemSizes.WIDE_POSTER
 
-    ' Programs with art show it as a poster; the rest show their channel logo
     row.usePoster = false
     for each item in itemData
         item.usePoster = not isValidAndNotEmpty(item.thumbnailURL) and isValidAndNotEmpty(chainLookup(item, "json.imageURL"))
@@ -1321,28 +1124,27 @@ sub updateOnNowItems()
         end if
     end for
 
-    ' Size every item the same, whatever order posters appear in
     for each item in itemData
         item.imageWidth = row.imageWidth
         row.appendChild(item)
     end for
 
-    ' Row already exists, replace it with new content
     if sectionExists(sectionName)
         m.top.content.replaceChild(row, getSectionIndex(sectionName))
         setRowItemSize()
         return
     end if
 
-    ' Row does not exist, insert it into the home view
     m.top.content.insertChild(row, getOriginalSectionIndex("livetv"))
     setRowItemSize()
 end sub
 
 sub itemSelected()
+    if isIntroRunning() or isValid(m.intro) or isValid(m.card) then return
     m.favoriteFocusForRefresh = invalid
     m.selectedRowItem = m.top.rowItemSelected
-    item = m.top.content.getChild(m.top.rowItemSelected[0]).getChild(m.top.rowItemSelected[1])
+    item = itemAt(m.top.rowItemSelected)
+    if not isValid(item) then return
     kind = ""
     if isValid(item.json) and isValid(item.json.Type) then kind = LCase(item.json.Type)
     if kind = "movie" or kind = "series" or kind = "episode"
@@ -1356,10 +1158,20 @@ sub itemSelected()
     end if
 end sub
 
+function itemAt(at as dynamic) as dynamic
+    if not isValid(at) or at.count() <> 2 or not isValid(m.top.content) then return invalid
+    row = m.top.content.getChild(at[0])
+    if not isValid(row) then return invalid
+    return row.getChild(at[1])
+end function
+
 sub openItem(item)
     m.top.selectedItem = item
-    ' Invalidate to prevent the item selected event from double firing
     m.top.selectedItem = invalid
+end sub
+
+sub selectLibrary(item as object)
+    if isValid(item) then openItem(item)
 end sub
 
 sub onCardAction()
@@ -1375,17 +1187,23 @@ sub onCardAction()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if isIntroRunning() then return true
+
+    if isValid(m.intro)
+        if press and key = "back"
+            m.introTimer.control = "stop"
+            if isValid(m.overhang) then m.overhang.visible = true
+            m.intro.getParent().removeChild(m.intro)
+            m.intro = invalid
+        end if
+        return true
+    end if
+
     if press
         cancelFavoriteFocusForNavigation(key)
 
-        if key = "up" and isValid(m.hero) and m.hero.visible
-            m.hero.setFocus(true)
-            return true
-        end if
-
         if isStringEqual(key, KeyCode.PLAY)
-            itemToPlay = m.top.content.getChild(m.top.rowItemFocused[0]).getChild(m.top.rowItemFocused[1])
-            ' The synthetic View All tile has no playable server item
+            itemToPlay = itemAt(m.top.rowItemFocused)
             if isValid(itemToPlay) and not chainLookupReturn(itemToPlay, "json.FavoriteViewAll", false)
                 m.top.quickPlayNode = itemToPlay
             end if
@@ -1423,12 +1241,10 @@ sub armPreview()
 end sub
 
 sub showAt(at as dynamic)
-    ' Esconde a prévia apenas quando o foco realmente sai da lista de fileiras.
     if not m.top.hasFocus()
         if isValid(m.preview) then m.preview.visible = false
         return
     end if
-    ' rowItemFocused pode ficar inválido por um instante durante a troca de fileira.
     if not isValid(at) or at.count() <> 2 or not isValid(m.top.content)
         return
     end if
@@ -1452,7 +1268,6 @@ sub showAt(at as dynamic)
             0
             170
         ]
-        ' durante a abertura, a prévia entra por baixo dela
         parent = m.top.getParent()
         position = parent.getChildCount()
         for i = 0 to parent.getChildCount() - 1
@@ -1475,21 +1290,24 @@ sub showAt(at as dynamic)
 
     nextRow = m.top.content.getChild(at[0] + 1)
     title = ""
-    start = 0
-    if isValid(nextRow)
-        title = nextRow.title
-        if isValid(m.cols[title])
-            start = m.cols[title]
-        end if
-    end if
+    if isValid(nextRow) then title = nextRow.title
+    start = savedColumn(nextRow)
+    previousRow = invalid
+    if at[0] > 0 then previousRow = m.top.content.getChild(at[0] - 1)
+    afterRow = m.top.content.getChild(at[0] + 2)
 
     state = {
         item: item,
         title: row.title,
-        posters: getPosterURLs(row, at[1] + 1, 4),
+        posters: getPosterURLs(row, at[1] + 1, 4, row.getChildCount() - 1),
         nextTitle: title,
-        nextPosters: getPosterURLs(nextRow, start, 7),
+        nextPosters: getPosterURLs(nextRow, start, 7, 7),
+        prefetch: getPrefetchURLs(row, at[1], nextRow, start, previousRow),
+        prefetchNext: getPosterURLs(afterRow, savedColumn(afterRow), 7, 7),
+        ids: getInfoIds(row, at[1], nextRow, previousRow),
         rowIndex: at[0],
+        colIndex: at[1],
+        count: row.getChildCount(),
         animate: previewWasVisible and isValid(m.shown)
     }
     m.preview.callFunc("setState", state)
@@ -1509,26 +1327,19 @@ function isMediaNode(item as dynamic) as boolean
     return kind = "movie" or kind = "series" or kind = "episode"
 end function
 
-function getPosterURLs(row as dynamic, start as integer, total as integer) as object
+function getPosterURLs(row as dynamic, start as integer, total as integer, limit as integer) as object
     urls = []
     count = 0
     if isValid(row) then count = row.getChildCount()
 
     for k = 0 to total - 1
         uri = ""
-        if count > 0
+        if k < count and k < limit
             index = (start + k) mod count
             item = row.getChild(index)
             if isMediaNode(item)
-                if isValid(item.json)
-                    uri = ItemImageURL(item.json, "Primary", {
-                        maxWidth: 400,
-                        maxHeight: 600
-                    })
-                end if
-                if uri = "" and isValidAndNotEmpty(item.posterURL)
-                    uri = item.posterURL
-                end if
+                if isValid(item.json) then uri = PreviewPosterURL(item.json, { maxWidth: 400, maxHeight: 600 })
+                if uri = "" and LCase(item.type) <> "episode" and isValidAndNotEmpty(item.posterURL) then uri = item.posterURL
             end if
         end if
         urls.push(uri)
@@ -1537,77 +1348,73 @@ function getPosterURLs(row as dynamic, start as integer, total as integer) as ob
     return urls
 end function
 
-' Build a deduplicated queue of all media backdrops without blocking the UI.
-sub queueAllPreviewBackdrops()
-    if not isValid(m.prefetchQueue) then m.prefetchQueue = []
-    if not isValid(m.prefetchSeen) then m.prefetchSeen = {}
+function getPrefetchURLs(row as dynamic, index as integer, nextRow as dynamic, start as integer, previousRow as dynamic) as object
+    items = []
+    rowCount = 0
+    if isValid(row) then rowCount = row.getChildCount()
+    if rowCount > 0
+        items.push(carouselRowItemAt(row, index + 1))
+        items.push(carouselRowItemAt(row, index + 2))
+        if rowCount > 1 then items.push(carouselRowItemAt(row, index - 1))
+    end if
+    if isValid(nextRow) then items.push(carouselRowItemAt(nextRow, start))
+    if isValid(previousRow) then items.push(carouselRowItemAt(previousRow, savedColumn(previousRow)))
+    urls = []
+    seen = {}
+    for each item in items
+        if isMediaNode(item)
+            url = PreviewBackdropURL(item, { maxWidth: 960, maxHeight: 540 })
+            if url <> "" and not seen.doesExist(url)
+                seen[url] = true
+                urls.push(url)
+            end if
+        end if
+    end for
+    return urls
+end function
 
-    if not isValid(m.prefetchPool)
-        m.prefetchPool = []
-        m.prefetchCursor = 0
-        m.prefetchBusy = {}
-        parent = m.top.getParent()
-        if not isValid(parent) then return
+function carouselRowItemAt(row as dynamic, index as integer) as dynamic
+    if not isValid(row) then return invalid
+    count = row.getChildCount()
+    if count = 0 then return invalid
+    normalizedIndex = index mod count
+    if normalizedIndex < 0 then normalizedIndex += count
+    return row.getChild(normalizedIndex)
+end function
 
-        ' Three asynchronous Poster loaders: enough throughput without a burst
-        ' of image downloads/decodes competing with the visible home screen.
-        for i = 0 to 2
-            poster = CreateObject("roSGNode", "Poster")
-            poster.id = "adalPreviewPrefetch" + i.ToStr()
-            poster.width = 960
-            poster.height = 540
-            poster.loadWidth = 960
-            poster.loadHeight = 540
-            poster.loadDisplayMode = "limitSize"
-            poster.opacity = 0
-            poster.observeField("loadStatus", "onGlobalPrefetchStatus")
-            parent.appendChild(poster)
-            m.prefetchPool.push(poster)
-            m.prefetchBusy[poster.id] = false
+function savedColumn(row as dynamic) as integer
+    if isValid(row) and isValid(m.cols[row.title]) then return m.cols[row.title]
+    return 0
+end function
+
+function getInfoIds(row as dynamic, index as integer, nextRow as dynamic, previousRow as dynamic) as object
+    items = []
+    if isValid(row)
+        for offset = 0 to 12
+            items.push(carouselRowItemAt(row, index + offset))
+        end for
+        for offset = 1 to 4
+            items.push(carouselRowItemAt(row, index - offset))
         end for
     end if
-
-    if not isValid(m.top.content) then return
-    rows = m.top.content.getChildren(-1, 0)
-    for each row in rows
-        for i = 0 to row.getChildCount() - 1
-            item = row.getChild(i)
-            if isMediaNode(item)
-                uri = PreviewBackdropURL(item, {
-                    maxWidth: 960,
-                    maxHeight: 540
-                })
-                if uri <> "" and not isValid(m.prefetchSeen[uri])
-                    m.prefetchSeen[uri] = true
-                    m.prefetchQueue.push(uri)
-                end if
-            end if
+    if isValid(nextRow)
+        for offset = 0 to 4
+            items.push(carouselRowItemAt(nextRow, savedColumn(nextRow) + offset))
         end for
+    end if
+    if isValid(previousRow) then items.push(carouselRowItemAt(previousRow, savedColumn(previousRow)))
+    ids = []
+    seen = {}
+    for each item in items
+        if isMediaNode(item) and isValidAndNotEmpty(item.id) and not seen.doesExist(item.id)
+            seen[item.id] = true
+            ids.push(item.id)
+        end if
     end for
+    return ids
+end function
 
-    ' Fill any idle loader. Active requests are never interrupted.
-    for each poster in m.prefetchPool
-        assignNextPrefetch(poster)
-    end for
-end sub
+function isIntroRunning() as boolean
+    return isValid(m.scene.findNode("intro"))
+end function
 
-sub assignNextPrefetch(poster as object)
-    if not isValid(poster) or not isValid(m.prefetchBusy) then return
-    if m.prefetchBusy[poster.id] = true then return
-    if m.prefetchCursor >= m.prefetchQueue.count() then return
-
-    uri = m.prefetchQueue[m.prefetchCursor]
-    m.prefetchCursor++
-    m.prefetchBusy[poster.id] = true
-    poster.uri = uri
-end sub
-
-sub onGlobalPrefetchStatus(msg as object)
-    poster = msg.getRoSGNode()
-    if not isValid(poster) then return
-    status = poster.loadStatus
-    if status <> "ready" and status <> "failed" then return
-
-    m.prefetchBusy[poster.id] = false
-    assignNextPrefetch(poster)
-end sub
