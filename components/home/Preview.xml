@@ -9,7 +9,6 @@
         <Rectangle width="1920" height="910" color="0x000000FF" />
         <Group id="viewport" clippingRect="[0,0,1920,910]">
             <Group id="tudo" scaleRotateCenter="[960,455]">
-                <Group id="atual">
                 <Label id="titulo" translation="[111,0]" width="1200" font="font:MediumBoldSystemFont" />
                 <Group id="faixa">
                     <Poster id="p0" translation="[991,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
@@ -21,6 +20,7 @@
                     <Poster id="p3" translation="[1951,56]" width="300" height="460" loadDisplayMode="scaleToZoom" />
                     <Poster uri="pkg:/images/poster-frame.png" translation="[1951,56]" width="300" height="460" />
                 </Group>
+                <Group id="itemDetails">
                 <Group id="box">
                     <Rectangle translation="[111,56]" width="860" height="460" color="0x000000FF" />
                     <Poster id="fotoA" loadWidth="960" loadHeight="540" translation="[111,56]" width="860" height="460" loadDisplayMode="scaleToZoom" opacity="1" />
@@ -62,12 +62,20 @@
         <Poster id="pre2" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
         <Poster id="pre3" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
         <Animation id="itemTransitionOut" duration="0.12" easeFunction="inCubic">
-            <Vector2DFieldInterpolator id="itemOutMove" key="[0,1]" keyValue="[[0,0],[-140,0]]" fieldToInterp="atual.translation" />
-            <FloatFieldInterpolator id="itemOutFade" key="[0,1]" keyValue="[1,0.12]" fieldToInterp="atual.opacity" />
+            <Vector2DFieldInterpolator id="itemOutMove" key="[0,1]" keyValue="[[0,0],[-100,0]]" fieldToInterp="itemDetails.translation" />
+            <FloatFieldInterpolator id="itemOutFade" key="[0,1]" keyValue="[1,0.12]" fieldToInterp="itemDetails.opacity" />
         </Animation>
         <Animation id="itemTransitionIn" duration="0.18" easeFunction="outCubic">
-            <Vector2DFieldInterpolator id="itemInMove" key="[0,1]" keyValue="[[140,0],[0,0]]" fieldToInterp="atual.translation" />
-            <FloatFieldInterpolator id="itemInFade" key="[0,1]" keyValue="[0,1]" fieldToInterp="atual.opacity" />
+            <Vector2DFieldInterpolator id="itemInMove" key="[0,1]" keyValue="[[100,0],[0,0]]" fieldToInterp="itemDetails.translation" />
+            <FloatFieldInterpolator id="itemInFade" key="[0,1]" keyValue="[0,1]" fieldToInterp="itemDetails.opacity" />
+        </Animation>
+        <Animation id="rowTransitionOut" duration="0.16" easeFunction="inCubic">
+            <Vector2DFieldInterpolator id="rowOutMove" key="[0,1]" keyValue="[[0,0],[0,-96]]" fieldToInterp="tudo.translation" />
+            <FloatFieldInterpolator id="rowOutFade" key="[0,1]" keyValue="[1,0.18]" fieldToInterp="tudo.opacity" />
+        </Animation>
+        <Animation id="rowTransitionIn" duration="0.22" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="rowInMove" key="[0,1]" keyValue="[[0,96],[0,0]]" fieldToInterp="tudo.translation" />
+            <FloatFieldInterpolator id="rowInFade" key="[0,1]" keyValue="[0.18,1]" fieldToInterp="tudo.opacity" />
         </Animation>
         <Poster id="pre4" opacity="0" width="960" height="540" loadWidth="960" loadHeight="540" loadDisplayMode="scaleToZoom" />
         <Poster id="pn0" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
@@ -79,4 +87,3 @@
         <Poster id="pn6" opacity="0" width="300" height="460" loadDisplayMode="scaleToZoom" />
     </children>
 </component>
-
