@@ -1142,8 +1142,8 @@ end sub
 sub itemSelected()
     if isIntroRunning() or isValid(m.intro) or isValid(m.card) then return
     m.favoriteFocusForRefresh = invalid
-    selectedAt = m.top.rowItemFocused
-    if not isValidAndNotEmpty(selectedAt) then selectedAt = m.top.rowItemSelected
+    selectedAt = m.top.rowItemSelected
+    if not isValidAndNotEmpty(selectedAt) then selectedAt = m.top.rowItemFocused
     m.selectedRowItem = selectedAt
     item = itemAt(selectedAt)
     if not isValid(item) then return
